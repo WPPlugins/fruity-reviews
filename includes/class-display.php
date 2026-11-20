@@ -40,6 +40,9 @@ final class Display {
 	/** "yes" once the merchant switched on the line under the list. A new name: the old option was set by the service. */
 	public const OPTION_CREDIT = 'fruity_reviews_show_credit';
 
+	/** The merchant's accent colour from the service (class-sync.php), for stars and bars. Empty: the stylesheet's own. */
+	public const OPTION_ACCENT = 'fruity_reviews_accent';
+
 	/** Where the line under the list leads. */
 	private const CREDIT_URL = 'https://fruity-reviews.de';
 
@@ -139,6 +142,52 @@ final class Display {
 		return ' <details class="fruity-reviews__check"><summary>' . esc_html__( 'How reviews are checked', 'fruity-reviews' ) . '</summary><p>' . esc_html( $text ) . '</p></details>';
 	}
 
+	/**
+	 * The merchant's accent colour as the star colour, the same the mail and
+	 * the review form use; nothing if none is set. A theme can still override
+	 * --fruity-reviews-star.
+	 */
+	private static function colour(): string {
+		$accent = sanitize_hex_color( (string) get_option( self::OPTION_ACCENT, '' ) );
+		return $accent ? ' style="--fruity-reviews-star: ' . esc_attr( $accent ) . ';"' : '';
+	}
+
+	/**
+	 * The authenticity notice (UWG § 5b Abs. 3), part of the summary as on
+	 * large German shops: the core always visible under the figures, the
+	 * whole of it under a heading that says what it holds (decided by Manuel
+	 * on 2026-11-20, after LG Frankfurt 3-10 O 103/24 objected to a notice
+	 * hidden entirely behind "Wettbewerbsrechtliche Hinweise"). Its
+	 * sentences about taken-over, shared and rewarded reviews appear only if
+	 * this product has such reviews.
+	 *
+	 * @param array $summary What the service says about this product's reviews.
+	 */
+	private static function notice( array $summary ): string {
+		$items = array(
+			__( 'Only customers who were invited by email after an order in this shop can leave a review. The link is tied to the order.', 'fruity-reviews' ),
+			__( 'Positive and negative reviews are published alike.', 'fruity-reviews' ),
+			__( 'Reviews are only rejected for insults, advertising, the wrong product or personal data.', 'fruity-reviews' ),
+			__( 'Reviews with text appear once the shop approves them, at the latest after 7 days on their own.', 'fruity-reviews' ),
+		);
+		foreach ( (array) ( $summary['imported_from'] ?? array() ) as $source ) {
+			/* translators: %s: name of an earlier review system */
+			$items[] = sprintf( __( 'Reviews marked “Taken over from %s” come from an earlier review system and were not checked by this system.', 'fruity-reviews' ), (string) $source );
+		}
+		foreach ( (array) ( $summary['other_shops'] ?? array() ) as $other ) {
+			/* translators: 1: address of another shop of the merchant, 2: the same address */
+			$items[] = sprintf( __( 'Reviews marked “Published on %1$s” were first given on %2$s, another shop of the same merchant, for the same product. They do not count into the average or the number of reviews; whether the purchase was verified there is stated at the review.', 'fruity-reviews' ), (string) $other, (string) $other );
+		}
+		if ( ! empty( $summary['has_incentivized'] ) ) {
+			$items[] = __( 'Reviews marked “Review with compensation” were given in return for a benefit in the earlier system.', 'fruity-reviews' );
+		}
+		return '<aside id="fruity-reviews-notice" class="fruity-reviews__notice" aria-label="' . esc_attr__( 'How we check the reviews', 'fruity-reviews' ) . '">'
+			. '<p><strong>' . esc_html__( 'Genuine buyers:', 'fruity-reviews' ) . '</strong> ' . esc_html__( 'Only customers who were invited by email after an order in this shop can leave a review. Positive and negative reviews appear alike.', 'fruity-reviews' ) . '</p>'
+			. '<details><summary>' . esc_html__( 'How we check the reviews', 'fruity-reviews' ) . '</summary><ul>'
+			. implode( '', array_map( fn( $item ) => '<li>' . esc_html( $item ) . '</li>', $items ) )
+			. '</ul></details></aside>';
+	}
+
 	/** Stars next to the product title. A click jumps to the list. Nothing without reviews given in this shop. */
 	public static function render_stars( int $product_id ): string {
 		$data = self::shown( $product_id );
@@ -153,7 +202,7 @@ final class Display {
 		$label = sprintf( __( '%s out of 5 stars', 'fruity-reviews' ), $average );
 		/* translators: %s: number of reviews */
 		$reviews = sprintf( _n( '%s review', '%s reviews', $count, 'fruity-reviews' ), number_format_i18n( $count ) );
-		return '<div class="fruity-reviews fruity-reviews--summary"><a class="fruity-reviews__jump" href="#fruity-reviews">'
+		return '<div class="fruity-reviews fruity-reviews--summary"' . self::colour() . '><a class="fruity-reviews__jump" href="#fruity-reviews">'
 			. self::stars( (float) $summary['average'], $label )
 			. ' <span aria-hidden="true">' . esc_html( $average ) . '</span> <span>(' . esc_html( $reviews ) . ')</span></a>'
 			. self::check_note( $summary ) . '</div>';
@@ -210,7 +259,7 @@ final class Display {
 
 		ob_start();
 		?>
-		<section id="fruity-reviews" class="fruity-reviews fruity-reviews--list" aria-labelledby="fruity-reviews-heading"
+		<section id="fruity-reviews" class="fruity-reviews fruity-reviews--list" aria-labelledby="fruity-reviews-heading"<?php echo self::colour(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in colour(). ?>
 			data-product="<?php echo esc_attr( (string) $product_id ); ?>"
 			data-total="<?php echo esc_attr( (string) $listed ); ?>"
 			data-loaded="<?php echo esc_attr( (string) count( $latest ) ); ?>"
@@ -227,22 +276,25 @@ final class Display {
 			<?php // No figures and no stars for a product whose only reviews are taken over from another shop. ?>
 			<?php if ( $count > 0 ) : ?>
 			<div class="fruity-reviews__head">
-				<p class="fruity-reviews__figures">
-					<?php
-					/* translators: %s: average, e.g. 4.7 */
-					echo self::stars( (float) $summary['average'], sprintf( __( '%s out of 5 stars', 'fruity-reviews' ), $average ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in stars().
-					?>
-					<strong aria-hidden="true"><?php echo esc_html( $average ); ?></strong>
-					<span>
+				<div class="fruity-reviews__summary">
+					<p class="fruity-reviews__figures">
 						<?php
-						/* translators: %s: number of reviews */
-						echo esc_html( sprintf( _n( '%s review', '%s reviews', $count, 'fruity-reviews' ), number_format_i18n( $count ) ) );
-						echo ', ';
-						/* translators: %s: number of reviews with text */
-						echo esc_html( sprintf( _n( '%s with text', '%s with text', $with, 'fruity-reviews' ), number_format_i18n( $with ) ) );
+						/* translators: %s: average, e.g. 4.7 */
+						echo self::stars( (float) $summary['average'], sprintf( __( '%s out of 5 stars', 'fruity-reviews' ), $average ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in stars().
 						?>
-					</span>
-				</p>
+						<strong aria-hidden="true"><?php echo esc_html( $average ); ?></strong>
+						<span>
+							<?php
+							/* translators: %s: number of reviews */
+							echo esc_html( sprintf( _n( '%s review', '%s reviews', $count, 'fruity-reviews' ), number_format_i18n( $count ) ) );
+							echo ', ';
+							/* translators: %s: number of reviews with text */
+							echo esc_html( sprintf( _n( '%s with text', '%s with text', $with, 'fruity-reviews' ), number_format_i18n( $with ) ) );
+							?>
+						</span>
+					</p>
+					<?php echo self::notice( $summary ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in notice(). ?>
+				</div>
 				<?php if ( ! isset( $args['distribution'] ) || $args['distribution'] ) : ?>
 					<ul class="fruity-reviews__distribution">
 						<?php for ( $star = 5; $star >= 1; $star-- ) : ?>
@@ -259,36 +311,9 @@ final class Display {
 					</ul>
 				<?php endif; ?>
 			</div>
+			<?php else : ?>
+				<?php echo self::notice( $summary ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in notice(). ?>
 			<?php endif; ?>
-
-			<aside id="fruity-reviews-notice" aria-labelledby="fruity-reviews-notice-title">
-				<p id="fruity-reviews-notice-title"><strong><?php esc_html_e( 'How these reviews come about', 'fruity-reviews' ); ?></strong></p>
-				<ul>
-					<li><?php esc_html_e( 'Only customers who were invited by email after an order in this shop can leave a review. The link is tied to the order.', 'fruity-reviews' ); ?></li>
-					<li><?php esc_html_e( 'Positive and negative reviews are published alike.', 'fruity-reviews' ); ?></li>
-					<li><?php esc_html_e( 'Reviews are only rejected for insults, advertising, the wrong product or personal data.', 'fruity-reviews' ); ?></li>
-					<li><?php esc_html_e( 'Reviews with text appear once the shop approves them, at the latest after 7 days on their own.', 'fruity-reviews' ); ?></li>
-					<?php foreach ( (array) ( $summary['imported_from'] ?? array() ) as $source ) : ?>
-						<li>
-							<?php
-							/* translators: %s: name of an earlier review system */
-							echo esc_html( sprintf( __( 'Reviews marked “Taken over from %s” come from an earlier review system and were not checked by this system.', 'fruity-reviews' ), (string) $source ) );
-							?>
-						</li>
-					<?php endforeach; ?>
-					<?php foreach ( (array) ( $summary['other_shops'] ?? array() ) as $other ) : ?>
-						<li>
-							<?php
-							/* translators: 1: address of another shop of the merchant, 2: the same address */
-							echo esc_html( sprintf( __( 'Reviews marked “Published on %1$s” were first given on %2$s, another shop of the same merchant, for the same product. They do not count into the average or the number of reviews; whether the purchase was verified there is stated at the review.', 'fruity-reviews' ), (string) $other, (string) $other ) );
-							?>
-						</li>
-					<?php endforeach; ?>
-					<?php if ( ! empty( $summary['has_incentivized'] ) ) : ?>
-						<li><?php esc_html_e( 'Reviews marked “Review with compensation” were given in return for a benefit in the earlier system.', 'fruity-reviews' ); ?></li>
-					<?php endif; ?>
-				</ul>
-			</aside>
 
 			<?php if ( array() !== $latest ) : ?>
 				<ul class="fruity-reviews__reviews">

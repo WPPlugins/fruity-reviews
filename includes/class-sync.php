@@ -150,6 +150,13 @@ final class Sync {
 			delete_option( Plugin::OPTION_ADDRESS );
 		}
 		update_option( self::OPTION_STANDARD_FIELDS, ! empty( $inbox['standardFields'] ) ? 'yes' : 'no' );
+		// The accent colour of the settings, for stars and bars at the products.
+		$accent = sanitize_hex_color( (string) ( $inbox['settings']['accent'] ?? '' ) );
+		if ( $accent ) {
+			update_option( Display::OPTION_ACCENT, $accent );
+		} else {
+			delete_option( Display::OPTION_ACCENT );
+		}
 
 		$taken = array();
 		foreach ( (array) ( $inbox['display'] ?? array() ) as $item ) {

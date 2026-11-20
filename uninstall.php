@@ -22,7 +22,7 @@ if ( class_exists( \FruityReviews\Connection::class ) ) {
 	\FruityReviews\Connection::uninstall();
 }
 
-foreach ( array( 'fruity_reviews_connection', 'fruity_reviews_pending', 'fruity_reviews_trigger_status', 'fruity_reviews_ask_consent', 'fruity_reviews_objection_notice', 'fruity_reviews_products_changed', 'fruity_reviews_standard_fields', 'fruity_reviews_auto_display', 'fruity_reviews_structured_data', 'fruity_reviews_credit', 'fruity_reviews_show_credit' ) as $fruity_reviews_option ) {
+foreach ( array( 'fruity_reviews_connection', 'fruity_reviews_pending', 'fruity_reviews_trigger_status', 'fruity_reviews_ask_consent', 'fruity_reviews_objection_notice', 'fruity_reviews_products_changed', 'fruity_reviews_standard_fields', 'fruity_reviews_auto_display', 'fruity_reviews_structured_data', 'fruity_reviews_credit', 'fruity_reviews_show_credit', 'fruity_reviews_accent' ) as $fruity_reviews_option ) {
 	delete_option( $fruity_reviews_option );
 }
 

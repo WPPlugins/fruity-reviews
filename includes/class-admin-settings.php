@@ -15,8 +15,9 @@
  * the service as given; the Shopify app asks the merchant to confirm the
  * wording of Shopify's marketing checkbox instead.
  *
- * Accent colour, logo and own mail texts are not on this page yet; they are
- * sent back as the service has them, or not sent and so kept.
+ * The accent colour also colours the stars and bars at the products: the
+ * plugin takes it from the service with the next fetch (class-sync.php),
+ * which runs right after saving.
  *
  * @package FruityReviews
  */
@@ -115,7 +116,7 @@ final class Admin_Settings {
 				<p class="description"><?php esc_html_e( 'Address of an image, for example from your media library, PNG or JPG. It appears at the top of the email, up to 64 pixels high; SVG is not shown by many email programs. Without a logo the shop name stands there.', 'fruity-reviews' ); ?></p></td></tr>
 			<tr><th scope="row"><label for="fr-accent"><?php esc_html_e( 'Accent colour', 'fruity-reviews' ); ?></label></th>
 				<td><input type="text" class="regular-text code" id="fr-accent" name="accent" value="<?php echo esc_attr( (string) ( $s['accent'] ?? '' ) ); ?>" placeholder="#2b2622" pattern="#[0-9a-fA-F]{6}">
-				<p class="description"><?php esc_html_e( 'For the button and the stars in the email and the review form, as a hex value such as #006890. Empty: dark brown.', 'fruity-reviews' ); ?></p></td></tr>
+				<p class="description"><?php esc_html_e( 'For the button and the stars in the email and the review form, and for the stars at your products, as a hex value such as #006890. Empty: dark brown in the email, golden at the products.', 'fruity-reviews' ); ?></p></td></tr>
 		</table>
 		<p><?php esc_html_e( 'You can word the subject and the first sentence yourself, separately for German and English orders. Empty fields use the text shown in light grey. {shop} is replaced by the name of your shop. Layout, stars and button of the email stay as they are.', 'fruity-reviews' ); ?></p>
 		<?php
