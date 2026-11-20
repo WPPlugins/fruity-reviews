@@ -301,9 +301,10 @@ final class Admin {
 		}
 		$rate    = null === ( $f['responseRate'] ?? null ) ? __( 'none yet', 'fruity-reviews' ) : number_format_i18n( 100 * (float) $f['responseRate'] ) . ' %';
 		$average = null === ( $f['average'] ?? null ) ? __( 'none yet', 'fruity-reviews' ) : number_format_i18n( (float) $f['average'], 1 );
+		echo '<h2>' . esc_html__( 'At a glance', 'fruity-reviews' ) . '</h2>';
 		echo '<table class="widefat striped" style="max-width:40em"><tbody>';
 		foreach ( array(
-			__( 'Invitations sent', 'fruity-reviews' ) => number_format_i18n( (int) ( $f['invitationsSent'] ?? 0 ) ),
+			__( 'Invitations sent', 'fruity-reviews' ) =>number_format_i18n( (int) ( $f['invitationsSent'] ?? 0 ) ),
 			__( 'Response rate', 'fruity-reviews' )    => $rate,
 			__( 'Total reviews', 'fruity-reviews' )    => number_format_i18n( (int) ( $f['reviews'] ?? 0 ) ),
 			__( 'Average', 'fruity-reviews' )          => $average,

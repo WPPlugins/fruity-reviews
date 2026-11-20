@@ -43,44 +43,51 @@ final class Admin_Setup {
 		}
 		// The product page opens with the preview, so there is something to look at before the first review.
 		$product = Preview::url( self::a_product() );
-		$items   = array(
-			array( true, __( 'Connect the shop', 'fruity-reviews' ), '' ),
-			array( ! empty( $steps['sender'] ), __( 'Sender: shop name, reply address and imprint', 'fruity-reviews' ), Admin::url( 'settings' ) ),
-			array( ! empty( $steps['audience'] ), __( 'Choose whom to ask for a review', 'fruity-reviews' ), Admin::url( 'settings' ) ),
-			array( ! empty( $steps['import'] ), __( 'Import existing reviews, or skip', 'fruity-reviews' ), Admin::url( 'data' ) ),
-			array( ! empty( $steps['theme'] ), __( 'Check the display at a product', 'fruity-reviews' ), $product ),
-			array( ! empty( $steps['sending'] ), __( 'Switch sending on', 'fruity-reviews' ), Admin::url( 'settings' ) ),
+		// Each step with what settles it in its own line: a link where the
+		// merchant does it elsewhere, a button where only the merchant can
+		// tell it is done (as the steps of the Shopify app).
+		$items = array(
+			array( true, __( 'Connect the shop', 'fruity-reviews' ), '', '' ),
+			array( ! empty( $steps['sender'] ), __( 'Sender: shop name, reply address and imprint', 'fruity-reviews' ), Admin::url( 'settings' ), '' ),
+			array( ! empty( $steps['audience'] ), __( 'Choose whom to ask for a review', 'fruity-reviews' ), Admin::url( 'settings' ), '' ),
+			array( ! empty( $steps['import'] ), __( 'Import existing reviews, or skip', 'fruity-reviews' ), Admin::url( 'data' ), 'skip_import' ),
+			array( ! empty( $steps['theme'] ), __( 'Check the display at a product', 'fruity-reviews' ), $product, 'display_checked' ),
+			array( ! empty( $steps['sending'] ), __( 'Switch sending on', 'fruity-reviews' ), Admin::url( 'settings' ), '' ),
 		);
-		echo '<h2>' . esc_html__( 'Setup', 'fruity-reviews' ) . '</h2><ol>';
-		foreach ( $items as list( $done, $label, $link ) ) {
+		$button = array(
+			'skip_import'     => __( 'No import needed', 'fruity-reviews' ),
+			'display_checked' => __( 'The display looks right', 'fruity-reviews' ),
+		);
+		echo '<h2>' . esc_html__( 'Setup', 'fruity-reviews' ) . '</h2>';
+		// One form around the list, the clicked button names the step.
+		Admin::form_start( self::ACTION );
+		echo '<ol class="fruity-reviews-setup">';
+		foreach ( $items as list( $done, $label, $link, $op ) ) {
 			$text = '' !== $link && ! $done ? '<a href="' . esc_url( $link ) . '">' . esc_html( $label ) . '</a>' : esc_html( $label );
-			echo '<li>' . ( $done ? '<span class="dashicons dashicons-yes" aria-hidden="true"></span> <span class="screen-reader-text">' . esc_html__( 'Done:', 'fruity-reviews' ) . '</span>' : '' ) . $text . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+			$mark = $done ? '<span class="dashicons dashicons-yes" aria-hidden="true"></span> <span class="screen-reader-text">' . esc_html__( 'Done:', 'fruity-reviews' ) . '</span>' : '';
+			$tick = '' !== $op && ! $done ? ' <button type="submit" name="op" value="' . esc_attr( $op ) . '" class="button button-small">' . esc_html( $button[ $op ] ) . '</button>' : '';
+			echo '<li>' . $mark . $text . $tick . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 		}
-		echo '</ol>';
-		// One form, the clicked button names the step: buttons side by side
-		// with WordPress' own spacing, as on the plan box.
-		$buttons = array();
-		if ( empty( $steps['import'] ) ) {
-			$buttons['skip_import'] = __( 'No import needed', 'fruity-reviews' );
-		}
-		if ( empty( $steps['theme'] ) ) {
-			$buttons['display_checked'] = __( 'The display looks right', 'fruity-reviews' );
-		}
-		$test = (array) ( $state['testMail'] ?? array() );
-		if ( ! empty( $test['available'] ) ) {
-			$buttons['test_mail'] = __( 'Send a test mail to me', 'fruity-reviews' );
-		}
-		if ( array() !== $buttons ) {
+		echo '</ol></form>';
+		self::render_test_mail( (array) ( $state['testMail'] ?? array() ) );
+	}
+
+	/**
+	 * The test mail as a step of its own, with its own form: Enter in the
+	 * address field sends the test mail and nothing else.
+	 *
+	 * @param array $test What the service says about the test mail.
+	 */
+	private static function render_test_mail( array $test ): void {
+		echo '<h3>' . esc_html__( 'Test mail to yourself', 'fruity-reviews' ) . '</h3>';
+		echo '<p>' . esc_html__( 'This is what the invitation your customers get looks like. This step is optional.', 'fruity-reviews' ) . '</p>';
+		if ( empty( $test['available'] ) ) {
+			echo '<p>' . esc_html__( 'Sending mail is not connected yet. As soon as it runs, you can send a test mail here.', 'fruity-reviews' ) . '</p>';
+		} else {
 			Admin::form_start( self::ACTION );
-			if ( isset( $buttons['test_mail'] ) ) {
-				// The test mail goes to this address; prefilled with the address of who is logged in.
-				echo '<p><label for="fr-test-to">' . esc_html__( 'Test mail to', 'fruity-reviews' ) . '</label> <input type="email" class="regular-text" id="fr-test-to" name="test_to" value="' . esc_attr( (string) wp_get_current_user()->user_email ) . '"></p>';
-			}
-			echo '<p>';
-			foreach ( $buttons as $op => $label ) {
-				echo '<button type="submit" name="op" value="' . esc_attr( $op ) . '" class="button button-secondary">' . esc_html( $label ) . '</button> ';
-			}
-			echo '</p></form>';
+			// Prefilled with the address of who is logged in.
+			echo '<p><label for="fr-test-to">' . esc_html__( 'Test mail to', 'fruity-reviews' ) . '</label> <input type="email" class="regular-text" id="fr-test-to" name="test_to" value="' . esc_attr( (string) wp_get_current_user()->user_email ) . '"> ';
+			echo '<button type="submit" name="op" value="test_mail" class="button button-secondary">' . esc_html__( 'Send test mail', 'fruity-reviews' ) . '</button></p></form>';
 		}
 		if ( ! empty( $test['sentAt'] ) ) {
 			/* translators: %s: date */

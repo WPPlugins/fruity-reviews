@@ -185,6 +185,7 @@ final class Admin_Settings {
 				<p class="description"><?php esc_html_e( 'Scheduled invitations are kept and go out after the pause.', 'fruity-reviews' ); ?></p></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Notices to you', 'fruity-reviews' ); ?></th>
 				<td><label><input type="checkbox" name="notify" value="1" <?php checked( ! empty( $s['notify'] ) ); ?>> <?php esc_html_e( 'Mail me about reviews waiting for approval, reviews with 1 to 3 stars and reports', 'fruity-reviews' ); ?></label><br>
+				<label><input type="checkbox" name="notifyAll" value="1" <?php checked( ! empty( $s['notifyAll'] ) ); ?>> <?php esc_html_e( 'Also about every other new review, with 4 or 5 stars and no text', 'fruity-reviews' ); ?></label><br>
 				<?php if ( ! Admin::includes( 'merchant_mails' ) ) : ?>
 					<span class="description"><?php esc_html_e( 'In Gratis you get the reports of visitors only. Mails about waiting and low reviews are part of Mittel and Groß.', 'fruity-reviews' ); ?></span><br>
 				<?php endif; ?>
@@ -306,6 +307,7 @@ final class Admin_Settings {
 			'enabled'         => isset( $_POST['enabled'] ),
 			'paused'          => isset( $_POST['paused'] ),
 			'notify'          => isset( $_POST['notify'] ),
+			'notifyAll'       => isset( $_POST['notifyAll'] ),
 			'notifyTo'        => $text( 'notifyTo' ),
 			'address'         => 'sie' === $text( 'address' ) ? 'sie' : 'du',
 			// The plugin's own checkbox in the checkout is the way consents come in (decision W6).
