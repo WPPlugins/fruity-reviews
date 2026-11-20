@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.9
+Stable tag: 0.3.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.10 =
+* Invitations page: orders not shipped yet are listed first, with when the invitation will follow or why there will be none.
 
 = 0.3.9 =
 * Review list: the notice on how reviews are checked is part of the summary, its core always visible under the average, all points under "How we check the reviews".
