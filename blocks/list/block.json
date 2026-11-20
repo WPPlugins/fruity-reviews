@@ -1,0 +1,21 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "fruity-reviews/list",
+	"title": "Review list",
+	"description": "Average, distribution, the notice on how the reviews come about, and the reviews of the product.",
+	"category": "woocommerce",
+	"icon": "testimonial",
+	"keywords": [ "reviews", "rating", "fruity" ],
+	"textdomain": "fruity-reviews",
+	"usesContext": [ "postId", "postType" ],
+	"attributes": {
+		"productId": { "type": "number", "default": 0 },
+		"heading": { "type": "string", "default": "" },
+		"initialCount": { "type": "number", "default": 5 },
+		"showDistribution": { "type": "boolean", "default": true }
+	},
+	"supports": { "html": false, "multiple": false },
+	"editorScript": "fruity-reviews-blocks",
+	"style": "fruity-reviews"
+}

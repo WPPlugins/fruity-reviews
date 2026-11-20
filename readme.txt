@@ -1,0 +1,136 @@
+=== Fruity Reviews ===
+Contributors: fruitysoftware
+Tags: reviews, product reviews, woocommerce, review request, germany
+Requires at least: 7.0
+Tested up to: 7.1
+Requires PHP: 8.1
+Stable tag: 0.3.6
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Product reviews after shipping, built for German law. Needs a Fruity Reviews account.
+
+== Description ==
+
+Fruity Reviews asks your customers for a review after their order has shipped: one invitation, at most one reminder. Customers rate every product of the order on one page. You approve reviews with text, reviews are shown at the product with a notice on how they were collected.
+
+This plugin connects your WooCommerce shop to the Fruity Reviews service. A Fruity Reviews account is required; it starts when you connect. Three tiers: Gratis, free of charge, with 25 invitations a month; Mittel with 500 invitations for 14 € a month; Groß with 2,000 invitations for 29 € a month. Prices plus VAT, no minimum term. Yearly, Mittel costs 140 € and Groß 290 €: two months free, for one year that renews unless cancelled. Every shop can test Mittel once for 14 days, with up to 100 invitations and without payment details. For businesses only.
+
+Reviews show up at the product page by themselves. You can also place them yourself:
+
+* blocks "Review stars" and "Review list";
+* shortcodes `[fruity_reviews_stars]` and `[fruity_reviews_list]`, with `product`, `heading`, `initial` and `distribution`.
+
+Once you switch on "Take over the display" in the plugin's settings, the stars of your shop, in product lists and for search engines show these reviews, and WooCommerce's own review form is closed. Switching off restores WooCommerce's own reviews; they are never changed.
+
+== Installation ==
+
+1. Install the plugin: Plugins, Add New, search for "Fruity Reviews", or upload the zip file.
+2. Activate it. WooCommerce must be active.
+3. Open WooCommerce, Fruity Reviews and click "Connect". Confirm the link in the email. With this you accept the terms of use and the data processing agreement.
+4. Go through the setup steps: sender, whom to ask, timing, start date. Then switch sending on.
+
+If you booked Mittel or Groß on fruity-reviews.de, enter the setup key from your booking when connecting.
+
+== Frequently Asked Questions ==
+
+= Who can use Fruity Reviews? =
+
+Businesses only. Private persons cannot book.
+
+= Does it need WooCommerce? =
+
+Yes. The plugin works with WooCommerce orders and products.
+
+= Are my existing WooCommerce reviews kept? =
+
+Yes, they are never changed. In Mittel and Groß you can import them; they then show with a note on where they come from.
+
+= What happens when I uninstall the plugin? =
+
+Sending stops. You can still download your reviews for 30 days through the link in the email you then receive, or choose immediate deletion.
+
+= Where is the data stored? =
+
+On servers of Hetzner in Germany. Details on export, formats and switching providers: https://reviews.fruity-software.de/daten/wordpress
+
+== External services ==
+
+This plugin connects your WooCommerce shop to Fruity Reviews, a service run by von Heugel Marketing GmbH, Varel, Germany, on servers in Germany. The service sends review requests to your customers, stores the reviews and returns approved reviews for display in your shop. Without the service, the plugin does nothing. The service is for businesses only.
+
+Nothing is sent before you tick the box for the terms of use and the data processing agreement and click "Connect" in the plugin's settings.
+
+When you connect: your shop URL, shop name, the email address you enter, the name of the logged-in user and, if you booked on fruity-reviews.de, the setup key from that booking. Our server then requests one URL on your site once to verify the connection.
+
+For each order, once it reaches the status you chose (by default completed): order number, time of completion, purchased products, the shop's language, the customer's first name and email address, whether the customer opted in at checkout, whether the checkout showed the notice on the right to object, and whether the address unsubscribed in MailPoet. When an order is cancelled or refunded: its order number. No last name, address, phone number, amounts or payment data.
+
+Your product list (name, SKU, URL, image URL) to show products on the review page.
+
+Regularly in the background: a request for orders the service wants to check and products whose reviews changed. When you use the plugin's pages: your settings and your decisions on reviews. If you import WooCommerce reviews: stars, text, name, date and your reply, never email or IP addresses.
+
+Emails are sent through rapidmail (Positive Group Deutschland GmbH, Germany). Mittel and Groß are billed through Stripe (Stripe Payments Europe, Limited): "Book Mittel", "Book Groß" (monthly or yearly) and "Manage subscription" take you to pages of Stripe, where you enter your payment details and can cancel. You can also book on fruity-reviews.de before connecting; the setup key from that booking links the subscription to your shop. The plugin never sees your payment details.
+
+Each review has a link "Report". It opens a page of the service where anyone can report illegal content (EU Digital Services Act); the plugin itself sends nothing for it.
+
+* Service: https://fruity-reviews.de
+* Terms of use: https://reviews.fruity-software.de/nutzungsbedingungen/wordpress
+* Privacy policy: https://reviews.fruity-software.de/datenschutz/wordpress
+* Data processing agreement: https://reviews.fruity-software.de/avv/wordpress
+* What can be exported, and changing providers: https://reviews.fruity-software.de/daten/wordpress
+* Stripe terms: https://stripe.com/legal/ssa, Stripe privacy policy: https://stripe.com/privacy
+
+== Screenshots ==
+
+1. The review list at the product: stars, distribution and the notice on how the reviews come about.
+2. Stars and number of reviews next to the product title.
+3. The invitation mail. One click on a star leads to the review form.
+4. Reviews with text wait for approval. Rejecting needs one of four reasons.
+5. Overview: connection, tier and reviews waiting for approval.
+6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
+
+== Changelog ==
+
+= 0.3.6 =
+* Logo, accent colour and own subject and first sentence of the review email can be set in the settings (tiers Mittel and Groß).
+* The test mail can go to any address you enter.
+
+= 0.3.5 =
+* Preview with sample reviews for styling the display before the first real review: switch it on under Settings, In this shop, or open a product from the setup step "Check the display at a product". Only administrators see it; it never reaches search engines or the product's ratings.
+
+= 0.3.4 =
+* The setup buttons on the overview sit side by side with the usual spacing instead of directly on top of each other.
+
+= 0.3.3 =
+* New setting "Form of address": German emails, the review form and the notices in the checkout address customers with "du" or "Sie". On sites in "Deutsch (Sie)" it starts with "Sie".
+* On sites in "Deutsch (Sie)" the plugin is shown in German instead of English.
+* The audience choice sits in the settings table like every other field; "Take over the display" and "Disconnect" have the usual spacing.
+
+= 0.3.2 =
+* The line "Reviews collected with Fruity Reviews" under the list is off unless you switch it on in the settings, in every tier.
+* Import and past orders are always visible; the service says if your tier does not include them.
+
+= 0.3.1 =
+* The notice on how reviews come about says that reviews with text appear after approval, at the latest after 7 days.
+
+= 0.3.0 =
+* Mittel and Groß can also be booked yearly, two months free.
+
+= 0.2.0 =
+* First public release.
+* Setup key from a booking on fruity-reviews.de when connecting.
+* Scaffold: plugin header, compatibility with WooCommerce order tables and checkout block, menu entry.
+* Orders: shipped, cancelled and refunded orders are prepared for the service; the order status that means shipped can be chosen.
+* Optional checkbox in the checkout (classic and block) for consent to review requests.
+* WooCommerce's own review request email stays off while the shop is connected.
+* Tiers Gratis, Mittel and Groß: plan box with the test, the month's invitations and booking of Mittel or Groß; notices where a function is not part of the tier; in Gratis a line "Reviews collected with Fruity Reviews" under the list.
+* Connecting with the service: confirmation by mail, one key per shop, disconnect.
+* Orders and the product list go to the service; reviews to show and questions about orders are fetched from it every five minutes.
+* A copy of the site under another address sends nothing.
+* Reviews in the shop: blocks, shortcodes, tab at the product page, with the notice on how the reviews come about; "show more" and "report".
+* After "take over display": WooCommerce's stars, lists and structured data show these reviews; WooCommerce's review form is closed.
+* Plan on the overview: free trial, choose plan and manage the subscription at Stripe.
+* Import of WooCommerce reviews and Reviews.io files, CSV export, setup steps, WordPress's privacy tools.
+* Terms of use and data processing agreement are accepted before connecting, with PDFs by mail; a new version needs your acceptance.
+* "All buyers" writes only to orders whose checkout showed the notice on the right to object; unsubscribing in MailPoet counts as an objection.
+* How reviews are checked is explained directly at the stars.
+* Merchant pages: overview, reviews (approve, reject with reason, reply, reports), invitations (stop, send again), settings (sender, whom to ask, timing, sending, take over display).
