@@ -112,7 +112,7 @@ final class Admin_Settings {
 		<table class="form-table" role="presentation">
 			<tr><th scope="row"><label for="fr-logo"><?php esc_html_e( 'Logo', 'fruity-reviews' ); ?></label></th>
 				<td><input type="url" class="large-text" id="fr-logo" name="logoUrl" value="<?php echo esc_attr( (string) ( $s['logoUrl'] ?? '' ) ); ?>" placeholder="https://">
-				<p class="description"><?php esc_html_e( 'Address of an image, for example from your media library, PNG or JPG. It appears at the top of the email, 40 pixels high; SVG is not shown by many email programs. Without a logo the shop name stands there.', 'fruity-reviews' ); ?></p></td></tr>
+				<p class="description"><?php esc_html_e( 'Address of an image, for example from your media library, PNG or JPG. It appears at the top of the email, up to 64 pixels high; SVG is not shown by many email programs. Without a logo the shop name stands there.', 'fruity-reviews' ); ?></p></td></tr>
 			<tr><th scope="row"><label for="fr-accent"><?php esc_html_e( 'Accent colour', 'fruity-reviews' ); ?></label></th>
 				<td><input type="text" class="regular-text code" id="fr-accent" name="accent" value="<?php echo esc_attr( (string) ( $s['accent'] ?? '' ) ); ?>" placeholder="#2b2622" pattern="#[0-9a-fA-F]{6}">
 				<p class="description"><?php esc_html_e( 'For the button and the stars in the email and the review form, as a hex value such as #006890. Empty: dark brown.', 'fruity-reviews' ); ?></p></td></tr>

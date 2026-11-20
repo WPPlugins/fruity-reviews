@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.6
+Stable tag: 0.3.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.7 =
+* The logo in the review email is shown up to 64 pixels high instead of 40, in its own proportions, so lettering in a squarish logo stays readable.
 
 = 0.3.6 =
 * Logo, accent colour and own subject and first sentence of the review email can be set in the settings (tiers Mittel and Groß).
