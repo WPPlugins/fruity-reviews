@@ -172,19 +172,42 @@ final class Consent {
 	 * Whether this address unsubscribed from the shop's mails in MailPoet. That
 	 * counts as an objection (docs/recht/wordpress/entscheidungen.md, question
 	 * 20). Filterable for other newsletter plugins and for tests.
+	 *
+	 * MailPoet's status "unsubscribed" alone is not an objection: MailPoet
+	 * gives that status to every buyer who did not tick its newsletter box at
+	 * the checkout (Segments\WooCommerce::synchronizeGuestCustomer), so at
+	 * elastomer24 nearly every customer had it and no invitation would have
+	 * gone out (found 2026-11-21). An actual unsubscribe, from a newsletter,
+	 * the management page, an administrator, the checkout box unticked by a
+	 * subscriber, an automation or the API, MailPoet records in
+	 * mailpoet_statistics_unsubscribes; only that counts.
 	 */
 	public static function unsubscribed( string $email ): bool {
 		$unsubscribed = false;
 		if ( '' !== $email && class_exists( '\\MailPoet\\API\\API' ) ) {
 			try {
 				$subscriber   = \MailPoet\API\API::MP( 'v1' )->getSubscriber( $email );
-				$unsubscribed = 'unsubscribed' === ( $subscriber['status'] ?? '' );
+				$unsubscribed = 'unsubscribed' === ( $subscriber['status'] ?? '' ) && self::mailpoet_recorded_unsubscribe( (int) ( $subscriber['id'] ?? 0 ) );
 			} catch ( \Throwable $unknown ) {
 				// MailPoet does not know this address.
 				$unsubscribed = false;
 			}
 		}
 		return (bool) apply_filters( 'fruity_reviews_customer_unsubscribed', $unsubscribed, $email );
+	}
+
+	/** Whether MailPoet recorded an actual unsubscribe of this subscriber. */
+	private static function mailpoet_recorded_unsubscribe( int $subscriber_id ): bool {
+		global $wpdb;
+		if ( $subscriber_id <= 0 ) {
+			return false;
+		}
+		$table      = $wpdb->prefix . 'mailpoet_statistics_unsubscribes';
+		$suppressed = $wpdb->suppress_errors( true );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- MailPoet's own table, read once per order; MailPoet's API has no call for it.
+		$found = $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i WHERE subscriber_id = %d LIMIT 1', $table, $subscriber_id ) );
+		$wpdb->suppress_errors( $suppressed );
+		return null !== $found;
 	}
 
 	/** The checkbox in the classic checkout, right above the order button. */

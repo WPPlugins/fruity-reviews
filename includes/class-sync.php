@@ -34,6 +34,12 @@ final class Sync {
 	/** Product meta with what the product shows, as the service sends it. */
 	public const META_DISPLAY = '_fruity_reviews_display';
 
+	/** Set once the shipped orders were reported again after the MailPoet fix (0.3.11). */
+	public const OPTION_REPORTED_AGAIN = 'fruity_reviews_reported_again_0311';
+
+	/** How far back that goes: the service plans nothing shipped before the start date anyway. */
+	public const REPORT_AGAIN_DAYS = 30;
+
 	/** Products per call when the list is sent. */
 	private const PRODUCTS_PER_CALL = 200;
 
@@ -75,9 +81,37 @@ final class Sync {
 			return;
 		}
 		self::send_products_if_changed();
+		self::report_again_once();
 		for ( $round = 0; $round < self::ROUNDS; $round++ ) {
 			if ( ! self::inbox_round() ) {
 				return;
+			}
+		}
+	}
+
+	/**
+	 * Once after the update to 0.3.11: reports the orders shipped in the last
+	 * REPORT_AGAIN_DAYS again. Before, a buyer who had not ticked MailPoet's
+	 * newsletter box was reported as unsubscribed (class-consent.php), and
+	 * the service planned no invitation. The service plans an order at most
+	 * once and nothing shipped before the start date, so reporting again is
+	 * safe; it is the same report the shop sends on shipping.
+	 */
+	public static function report_again_once(): void {
+		if ( 'yes' === get_option( self::OPTION_REPORTED_AGAIN ) ) {
+			return;
+		}
+		update_option( self::OPTION_REPORTED_AGAIN, 'yes', false );
+		$orders = wc_get_orders(
+			array(
+				'status'        => array( Orders::trigger_status() ),
+				'date_modified' => '>' . ( time() - self::REPORT_AGAIN_DAYS * DAY_IN_SECONDS ),
+				'limit'         => 500,
+			)
+		);
+		foreach ( is_array( $orders ) ? $orders : array() as $order ) {
+			if ( $order instanceof WC_Order ) {
+				Outbox::record( Outbox::SHIPPED, $order );
 			}
 		}
 	}
