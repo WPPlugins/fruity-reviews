@@ -38,12 +38,17 @@ final class Admin {
 	public const CONNECT_ACTION    = 'fruity_reviews_connect';
 	public const DISCONNECT_ACTION = 'fruity_reviews_disconnect';
 	public const ACCEPT_ACTION     = 'fruity_reviews_accept_contract';
+	public const RESTART_ACTION    = 'fruity_reviews_restart_connect';
+
+	/** The address of a registration given up, to fill the form again. Per user, briefly. */
+	private const RESTART_EMAIL = 'fruity_reviews_restart_email_';
 
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'add_menu' ) );
 		add_action( 'admin_post_' . self::CONNECT_ACTION, array( self::class, 'connect' ) );
 		add_action( 'admin_post_' . self::DISCONNECT_ACTION, array( self::class, 'disconnect' ) );
 		add_action( 'admin_post_' . self::ACCEPT_ACTION, array( self::class, 'accept_contract' ) );
+		add_action( 'admin_post_' . self::RESTART_ACTION, array( self::class, 'restart_connect' ) );
 		Admin_Reviews::register();
 		Admin_Invitations::register();
 		Admin_Past::register();
@@ -331,6 +336,12 @@ final class Admin {
 		if ( null !== $pending ) {
 			/* translators: %s: mail address */
 			echo '<p>' . esc_html( sprintf( __( 'We sent a mail to %s. Please confirm the connection with the link in it, then reload this page.', 'fruity-reviews' ), $pending['email'] ) ) . '</p>';
+			// The mail did not arrive, or it went to an address nobody here reads
+			// (a shop set up by an agency): start again, to the same or another address.
+			self::form_start( self::RESTART_ACTION );
+			echo '<p class="description">' . esc_html__( 'Mail not arrived, or sent to an address you cannot reach? Start again: you can send it once more or enter another address. The link in the earlier mail then no longer works.', 'fruity-reviews' ) . '</p>';
+			submit_button( __( 'Start again', 'fruity-reviews' ), 'secondary', 'submit', false );
+			echo '</form>';
 			return;
 		}
 		if ( null !== $moved_from ) {
@@ -349,7 +360,7 @@ final class Admin {
 			<tr>
 				<th scope="row"><label for="fruity-reviews-email"><?php esc_html_e( 'Your email address', 'fruity-reviews' ); ?></label></th>
 				<td>
-					<input type="email" class="regular-text" id="fruity-reviews-email" name="email" value="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>" required>
+					<input type="email" class="regular-text" id="fruity-reviews-email" name="email" value="<?php echo esc_attr( self::form_email() ); ?>" required>
 					<p class="description"><?php esc_html_e( 'You get a mail to confirm the connection. Replies of customers and notices about new reviews go here as well.', 'fruity-reviews' ); ?></p>
 				</td>
 			</tr>
@@ -421,6 +432,24 @@ final class Admin {
 		self::back( '', 200 === $answer['status'] ? array( 'notice' => 'saved' ) : array( 'problem' => 'unreachable' ) );
 	}
 
+	/** The address for the connect form: the one of a registration just given up, else the site's. */
+	private static function form_email(): string {
+		$restarted = get_transient( self::RESTART_EMAIL . get_current_user_id() );
+		return is_string( $restarted ) && '' !== $restarted ? $restarted : (string) get_option( 'admin_email' );
+	}
+
+	/** Gives up the waiting registration; the form comes back with its address filled in. */
+	public static function restart_connect(): void {
+		self::guard();
+		check_admin_referer( self::RESTART_ACTION );
+		$pending = Connection::pending();
+		if ( null !== $pending ) {
+			set_transient( self::RESTART_EMAIL . get_current_user_id(), (string) $pending['email'], HOUR_IN_SECONDS );
+		}
+		Connection::give_up();
+		self::back( '' );
+	}
+
 	public static function connect(): void {
 		self::guard();
 		check_admin_referer( self::CONNECT_ACTION );
@@ -435,6 +464,9 @@ final class Admin {
 		// Setup key from "Direkt buchen" on the website (dienst/src/abrechnung/direktkauf.ts): optional.
 		$purchase_key = isset( $_POST['purchase_key'] ) ? strtoupper( preg_replace( '/[^A-Za-z0-9-]/', '', sanitize_text_field( wp_unslash( $_POST['purchase_key'] ) ) ) ) : '';
 		$problem      = Connection::start( $email, '' === $shop_name ? get_bloginfo( 'name' ) : $shop_name, self::user(), $purchase_key );
+		if ( null === $problem ) {
+			delete_transient( self::RESTART_EMAIL . get_current_user_id() );
+		}
 		self::back( '', null === $problem ? array() : array( 'problem' => $problem ) );
 	}
 

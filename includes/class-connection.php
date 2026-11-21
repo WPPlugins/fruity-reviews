@@ -77,6 +77,15 @@ final class Connection {
 	}
 
 	/**
+	 * Forgets the waiting registration, so the merchant can start again.
+	 * The service drops its earlier links when the next one starts
+	 * (dienst/src/shop/anmeldung.ts).
+	 */
+	public static function give_up(): void {
+		delete_option( self::OPTION_PENDING );
+	}
+
+	/**
 	 * Starts the registration. Returns null on success, or the reason the
 	 * service gave (bad_address, private_address, no_proof, too_many, ...).
 	 * Only called after the box for the data processing agreement was ticked;
