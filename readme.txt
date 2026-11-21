@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.11
+Stable tag: 0.3.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.12 =
+* Reviews from another shop of yours (Groß): you confirm that both shops belong to your company. This needs the data processing agreement of 21 November 2026, which you accept on the overview.
 
 = 0.3.11 =
 * Fix: with MailPoet, buyers who did not tick its newsletter box were taken as unsubscribed and got no invitation. Only an unsubscribe MailPoet actually recorded counts now. Orders shipped in the last 30 days are reported once again after the update; the service plans each order at most once.

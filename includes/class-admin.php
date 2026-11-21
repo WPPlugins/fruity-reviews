@@ -169,6 +169,10 @@ final class Admin {
 				return __( 'Please choose a CSV file of at most 4 MB.', 'fruity-reviews' );
 			case 'origin_shop':
 				return __( 'That is not a shop address for the shop of origin. Please enter it like this: myshop.com', 'fruity-reviews' );
+			case 'same_company':
+				return __( 'Reviews from another shop can only be taken over if both shops belong to your company. Please confirm this with the box.', 'fruity-reviews' );
+			case 'contract_outdated':
+				return __( 'Reviews from another shop need the new version of the data processing agreement. Please accept it on the overview first.', 'fruity-reviews' );
 			case 'import_unreadable':
 				return __( 'The source cannot be read. Is it the export file of Reviews.io?', 'fruity-reviews' );
 			case 'no_address':

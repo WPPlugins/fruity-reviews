@@ -92,6 +92,8 @@ final class Admin_Data {
 		// Reviews from another own shop, part of Groß: always shown, the service decides (guideline 5).
 		echo '<p><label for="fruity-reviews-origin-shop">' . esc_html__( 'Only if these reviews were given in another shop of yours: its address, e.g. myshop.com. They then appear in the list marked "Published on …", but do not count into stars and average and are not sent to Google. Otherwise leave empty.', 'fruity-reviews' ) . '</label><br>';
 		echo '<input type="text" id="fruity-reviews-origin-shop" name="origin_shop" class="regular-text" placeholder="myshop.com"></p>';
+		// Required with an origin shop: the data processing agreement covers it only within one company (no. 3).
+		echo '<p><label><input type="checkbox" name="same_company" value="1"> ' . esc_html__( 'Both shops belong to my company. I instruct Fruity Reviews to publish these reviews in this shop, marked with the shop of origin (data processing agreement, no. 3).', 'fruity-reviews' ) . '</label></p>';
 		echo '</form>';
 	}
 
@@ -235,7 +237,7 @@ final class Admin_Data {
 			delete_transient( self::key() );
 			$body = is_array( $answer['body'] ) ? $answer['body'] : array();
 			if ( 200 !== $answer['status'] || empty( $body['stored'] ) ) {
-				Admin::back( 'data', array( 'problem' => 422 === $answer['status'] ? 'import_unreadable' : ( 403 === $answer['status'] ? 'not_in_tier' : 'unreachable' ) ) );
+				Admin::back( 'data', array( 'problem' => self::import_problem( $answer ) ) );
 			}
 			Admin::back( 'data', array( 'notice' => 'imported' ) );
 		}
@@ -260,7 +262,11 @@ final class Admin_Data {
 				if ( ! preg_match( '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', (string) $origin ) ) {
 					Admin::back( 'data', array( 'problem' => 'origin_shop' ) );
 				}
-				$request['originShop'] = (string) $origin;
+				if ( empty( $_POST['same_company'] ) ) {
+					Admin::back( 'data', array( 'problem' => 'same_company' ) );
+				}
+				$request['originShop']  = (string) $origin;
+				$request['sameCompany'] = true;
 			}
 		} else {
 			Admin::back( 'data' );
@@ -268,10 +274,31 @@ final class Admin_Data {
 		$answer = Service::shop_request( 'POST', 'import/preview', $request );
 		$body   = is_array( $answer['body'] ) ? $answer['body'] : array();
 		if ( 200 !== $answer['status'] || ! isset( $body['preview'] ) ) {
-			Admin::back( 'data', array( 'problem' => 422 === $answer['status'] ? 'import_unreadable' : ( 403 === $answer['status'] ? 'not_in_tier' : 'unreachable' ) ) );
+			Admin::back( 'data', array( 'problem' => self::import_problem( $answer ) ) );
 		}
 		set_transient( self::key(), array( 'request' => $request, 'preview' => $body['preview'] ), self::KEEP );
 		Admin::back( 'data' );
+	}
+
+	/**
+	 * Why the service refused an import, as a problem for the notice.
+	 *
+	 * @param array $answer The answer of Service::shop_request.
+	 */
+	private static function import_problem( array $answer ): string {
+		$error = is_array( $answer['body'] ) ? (string) ( $answer['body']['error'] ?? '' ) : '';
+		switch ( (int) $answer['status'] ) {
+			case 422:
+				return 'import_unreadable';
+			case 403:
+				return 'not_in_tier';
+			case 409:
+				return 'contract_outdated' === $error ? 'contract_outdated' : 'unreachable';
+			case 400:
+				return 'same_company_required' === $error ? 'same_company' : 'unreachable';
+			default:
+				return 'unreachable';
+		}
 	}
 
 	/** Long texts in full, products the shop does not have left out. */
