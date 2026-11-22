@@ -261,6 +261,46 @@ final class Consent {
 	}
 
 	/** Whether the buyer of this order agreed, by any of the three ways. */
+	/**
+	 * Whether the merchant asks only buyers who agreed. Mirrors the audience
+	 * in the service (class-sync.php), also while Germanized shows the box.
+	 */
+	public static function only_consented(): bool {
+		return 'yes' === get_option( self::OPTION_ASK, 'no' );
+	}
+
+	/**
+	 * Whether the buyer agreed with this order or with an earlier one in this
+	 * shop. The service keeps a consent from the first order that brings it
+	 * until it is withdrawn (dienst/src/versand/planung.ts), so an earlier
+	 * tick counts. A withdrawal the service knows of (unsubscribe link) it
+	 * checks itself; this only decides whether the order is worth reporting.
+	 */
+	public static function given_by_buyer( WC_Order $order ): bool {
+		if ( self::given( $order ) ) {
+			return true;
+		}
+		$email = trim( (string) $order->get_billing_email() );
+		if ( '' === $email ) {
+			return false;
+		}
+		$earlier = wc_get_orders(
+			array(
+				'billing_email' => $email,
+				'exclude'       => array( $order->get_id() ),
+				'limit'         => -1,
+				'return'        => 'ids',
+			)
+		);
+		foreach ( (array) $earlier as $id ) {
+			$other = wc_get_order( $id );
+			if ( $other instanceof WC_Order && self::given( $other ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static function given( WC_Order $order ): bool {
 		if ( 'yes' === $order->get_meta( self::META ) ) {
 			return true;

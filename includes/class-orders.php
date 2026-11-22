@@ -114,13 +114,14 @@ final class Orders {
 	 *
 	 * @param int $from  Oldest order date (timestamp, inclusive).
 	 * @param int $until Youngest order date (timestamp, exclusive).
-	 * @return array{orders: array<int, array<string, mixed>>, left_out: array{no_email: int, no_products: int}, truncated: bool}
+	 * @return array{orders: array<int, array<string, mixed>>, left_out: array{no_email: int, no_consent: int, no_products: int}, truncated: bool}
 	 */
 	public static function past_reports( int $from, int $until ): array {
 		$result = array(
 			'orders'    => array(),
 			'left_out'  => array(
 				'no_email'    => 0,
+				'no_consent'  => 0,
 				'no_products' => 0,
 			),
 			'truncated' => false,
@@ -143,7 +144,7 @@ final class Orders {
 				if ( ! $order instanceof WC_Order ) {
 					continue;
 				}
-				$report = self::shipped_report( $order );
+				$report = self::shipped_report( $order, true );
 				if ( isset( $report['skipped'] ) ) {
 					++$result['left_out'][ $report['skipped'] ];
 					continue;
@@ -201,13 +202,24 @@ final class Orders {
 	 * - Mail language: German or English after the site's language; any other
 	 *   is left to the default of the service.
 	 * - Of the customer only first name and mail address go out.
+	 * - While the merchant asks only buyers who agreed, and always for past
+	 *   orders (the service asks those only with consent, decision 19), an
+	 *   order goes out only if its buyer ticked the box with it or an earlier
+	 *   order. Without that the service would drop it anyway; this way the
+	 *   address does not leave the shop (data minimisation,
+	 *   docs/recht/webseite/abgleich.md § 4).
 	 *
+	 * @param WC_Order $order The order.
+	 * @param bool     $past  Whether it is reported for the backfill.
 	 * @return array<string, mixed>|array{skipped: string}
 	 */
-	public static function shipped_report( WC_Order $order ): array {
+	public static function shipped_report( WC_Order $order, bool $past = false ): array {
 		$email = trim( (string) $order->get_billing_email() );
 		if ( '' === $email ) {
 			return array( 'skipped' => 'no_email' );
+		}
+		if ( ( $past || Consent::only_consented() ) && ! Consent::given_by_buyer( $order ) ) {
+			return array( 'skipped' => 'no_consent' );
 		}
 
 		$items = array();

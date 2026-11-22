@@ -189,7 +189,7 @@ final class Admin_Invitations {
 		if ( Consent::unsubscribed( $email ) ) {
 			return __( 'No invitation: unsubscribed from the shop’s mails', 'fruity-reviews' );
 		}
-		if ( 'consented' === $audience && ! Consent::given( $order ) ) {
+		if ( 'consented' === $audience && ! Consent::given_by_buyer( $order ) ) {
 			return __( 'No invitation: no consent with this order', 'fruity-reviews' );
 		}
 		if ( 'all' === $audience && ! Consent::notice_shown( $order ) ) {

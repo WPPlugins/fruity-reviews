@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.13
+Stable tag: 0.3.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.14 =
+* Privacy: while you ask only buyers who agreed, an order without consent no longer leaves your shop, also when you ask past orders. A consent given with an earlier order of the same buyer counts.
 
 = 0.3.13 =
 * Connecting: if the confirmation mail did not arrive or went to an address you cannot reach, "Start again" sends a new one, to the same or another address. The link in the earlier mail then no longer works.
