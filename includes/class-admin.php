@@ -134,6 +134,12 @@ final class Admin {
 		return null === $features || ! empty( $features[ $feature ] );
 	}
 
+	/** A time of the service (UTC) as date and time in the site's formats and time zone. */
+	public static function date_time( string $iso ): string {
+		$time = strtotime( $iso );
+		return false === $time ? '' : wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time );
+	}
+
 	/** A date of the service (UTC) in the site's date format. */
 	public static function date( ?string $iso ): string {
 		$time = null === $iso ? false : strtotime( $iso );
@@ -186,6 +192,8 @@ final class Admin {
 				return __( 'Please choose a day before the start date.', 'fruity-reviews' );
 			case 'past_off':
 				return __( 'Please finish the setup and switch on sending first.', 'fruity-reviews' );
+			case 'past_schedule':
+				return __( 'Please choose a start date and time, and business hours that begin before they end.', 'fruity-reviews' );
 			case 'test_mail':
 				return __( 'The test mail could not be sent. Please try again later.', 'fruity-reviews' );
 			default:

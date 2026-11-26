@@ -6,6 +6,11 @@
  * consent requirement and the spreading over days are the service's part
  * (dienst/src/versand/planung.ts, planPastOrders).
  *
+ * When they go out the merchant chooses here: now or at a start, all at once
+ * or spread over some days, optionally only in business hours in the site's
+ * time zone. The service hands out the times (dienst/src/versand/zeitplan.ts);
+ * the plugin only sends what was chosen.
+ *
  * The orders are collected fresh for the preview and again for the run
  * (class-orders.php, past_reports); nothing of them is stored in the plugin.
  * Only the counts of the last answer wait in a short-lived transient so they
@@ -30,6 +35,22 @@ final class Admin_Past {
 
 	/** Orders older than this get no invitation (dienst/src/versand/planung.ts, MAX_PAST_DAYS). */
 	private const MAX_DAYS = 365;
+
+	/** Limits of the service (dienst/src/versand/zeitplan.ts). */
+	private const MAX_SPREAD_DAYS = 30;
+	private const MAX_START_DAYS  = 60;
+
+	/** What the form starts with. */
+	private const DEFAULT_SCHEDULE = array(
+		'when'          => 'now',
+		'start_at'      => '',
+		'spread'        => 'once',
+		'spread_days'   => 7,
+		'hours'         => false,
+		'hours_from'    => 9,
+		'hours_to'      => 17,
+		'weekdays_only' => true,
+	);
 
 	public static function register(): void {
 		add_action( 'admin_post_' . self::ACTION, array( self::class, 'handle' ) );
@@ -80,20 +101,104 @@ final class Admin_Past {
 		if ( null !== $state && 'commit' === ( $state['step'] ?? '' ) ) {
 			$planned = (int) ( $state['planned'] ?? 0 );
 			/* translators: %s: number of invitations */
-			echo '<div class="notice notice-success inline"><p>' . esc_html( sprintf( _n( '%s invitation is scheduled and goes out over the next days. Its state shows above.', '%s invitations are scheduled and go out spread over the next days. The state of each one shows above.', $planned, 'fruity-reviews' ), number_format_i18n( $planned ) ) ) . '</p></div>';
+			echo '<div class="notice notice-success inline"><p>' . esc_html( sprintf( _n( '%s invitation is scheduled. Its state shows above.', '%s invitations are scheduled. The state of each one shows above.', $planned, 'fruity-reviews' ), number_format_i18n( $planned ) ) );
+			if ( ! empty( $state['first'] ) ) {
+				/* translators: 1: date and time of the first invitation, 2: of the last */
+				echo ' ' . esc_html( sprintf( __( 'The first goes out on %1$s, the last on %2$s.', 'fruity-reviews' ), Admin::date_time( (string) $state['first'] ), Admin::date_time( (string) ( $state['last'] ?? $state['first'] ) ) ) );
+			}
+			echo '</p></div>';
 			$state = null;
 		}
 
-		$until = strtotime( $start );
+		$until    = strtotime( $start );
+		$schedule = array_merge( self::DEFAULT_SCHEDULE, (array) ( $state['schedule'] ?? array() ) );
 		Admin::form_start( self::ACTION, array( 'op' => 'preview' ) );
 		echo '<p><label>' . esc_html__( 'Ask orders from', 'fruity-reviews' ) . ' ';
-		echo '<input type="date" name="from" required min="' . esc_attr( gmdate( 'Y-m-d', time() - self::MAX_DAYS * DAY_IN_SECONDS ) ) . '" max="' . esc_attr( gmdate( 'Y-m-d', ( false === $until ? time() : $until ) - DAY_IN_SECONDS ) ) . '" value="' . esc_attr( (string) ( $state['from'] ?? '' ) ) . '"></label> ';
+		echo '<input type="date" name="from" required min="' . esc_attr( gmdate( 'Y-m-d', time() - self::MAX_DAYS * DAY_IN_SECONDS ) ) . '" max="' . esc_attr( gmdate( 'Y-m-d', ( false === $until ? time() : $until ) - DAY_IN_SECONDS ) ) . '" value="' . esc_attr( (string) ( $state['from'] ?? '' ) ) . '"></label></p>';
+		self::render_schedule_fields( $schedule );
+		echo '<p>';
 		submit_button( __( 'Preview', 'fruity-reviews' ), 'secondary', 'submit', false );
 		echo '</p></form>';
 
 		if ( null !== $state && 'preview' === ( $state['step'] ?? '' ) ) {
 			self::render_preview( $state );
 		}
+	}
+
+	/**
+	 * When the invitations go out: start, spreading, business hours.
+	 *
+	 * @param array<string, mixed> $s The values to show.
+	 */
+	private static function render_schedule_fields( array $s ): void {
+		$zone = wp_timezone_string();
+		echo '<fieldset class="fruity-reviews-schedule"><legend class="screen-reader-text">' . esc_html__( 'When the invitations go out', 'fruity-reviews' ) . '</legend>';
+		echo '<p><strong>' . esc_html__( 'When the invitations go out', 'fruity-reviews' ) . '</strong></p>';
+		echo '<p><label><input type="radio" name="when" value="now"' . checked( 'now', $s['when'], false ) . '> ' . esc_html__( 'Starting now', 'fruity-reviews' ) . '</label><br>';
+		echo '<label><input type="radio" name="when" value="at"' . checked( 'at', $s['when'], false ) . '> ' . esc_html__( 'Starting at', 'fruity-reviews' ) . '</label> ';
+		echo '<input type="datetime-local" name="start_at" min="' . esc_attr( wp_date( 'Y-m-d\TH:i' ) ) . '" max="' . esc_attr( wp_date( 'Y-m-d\TH:i', time() + self::MAX_START_DAYS * DAY_IN_SECONDS ) ) . '" value="' . esc_attr( (string) $s['start_at'] ) . '" aria-label="' . esc_attr__( 'Start', 'fruity-reviews' ) . '"></p>';
+		echo '<p><label><input type="radio" name="spread" value="once"' . checked( 'once', $s['spread'], false ) . '> ' . esc_html__( 'All at the start, at most 50 a day', 'fruity-reviews' ) . '</label><br>';
+		echo '<label><input type="radio" name="spread" value="days"' . checked( 'days', $s['spread'], false ) . '> ' . esc_html__( 'Spread evenly over', 'fruity-reviews' ) . '</label> ';
+		echo '<input type="number" name="spread_days" min="1" max="' . esc_attr( (string) self::MAX_SPREAD_DAYS ) . '" class="small-text" value="' . esc_attr( (string) $s['spread_days'] ) . '" aria-label="' . esc_attr__( 'Days', 'fruity-reviews' ) . '"> ' . esc_html__( 'days', 'fruity-reviews' ) . '</p>';
+		echo '<p><label><input type="checkbox" name="hours" value="1"' . checked( true, (bool) $s['hours'], false ) . '> ' . esc_html__( 'Only in business hours', 'fruity-reviews' ) . '</label>: ';
+		echo '<label>' . esc_html__( 'from', 'fruity-reviews' ) . ' <input type="number" name="hours_from" min="0" max="23" class="small-text" value="' . esc_attr( (string) $s['hours_from'] ) . '"></label> ';
+		echo '<label>' . esc_html__( 'to', 'fruity-reviews' ) . ' <input type="number" name="hours_to" min="1" max="24" class="small-text" value="' . esc_attr( (string) $s['hours_to'] ) . '"> ' . esc_html__( "o'clock", 'fruity-reviews' ) . '</label>, ';
+		echo '<label><input type="checkbox" name="weekdays_only" value="1"' . checked( true, (bool) $s['weekdays_only'], false ) . '> ' . esc_html__( 'Monday to Friday only', 'fruity-reviews' ) . '</label></p>';
+		/* translators: %s: time zone of the site, e.g. Europe/Berlin */
+		echo '<p class="description">' . esc_html( sprintf( __( 'Times in the time zone of this site (%s). Mails go out in runs every five minutes.', 'fruity-reviews' ), $zone ) ) . '</p>';
+		echo '</fieldset>';
+	}
+
+	/**
+	 * The schedule from the form, checked; null if the start is missing or off.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function read_schedule_fields(): ?array {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in handle() before.
+		$s                  = self::DEFAULT_SCHEDULE;
+		$s['when']          = isset( $_POST['when'] ) && 'at' === $_POST['when'] ? 'at' : 'now';
+		$s['start_at']      = isset( $_POST['start_at'] ) ? sanitize_text_field( wp_unslash( $_POST['start_at'] ) ) : '';
+		$s['spread']        = isset( $_POST['spread'] ) && 'days' === $_POST['spread'] ? 'days' : 'once';
+		$s['spread_days']   = isset( $_POST['spread_days'] ) ? max( 1, min( self::MAX_SPREAD_DAYS, absint( $_POST['spread_days'] ) ) ) : 7;
+		$s['hours']         = ! empty( $_POST['hours'] );
+		$s['hours_from']    = isset( $_POST['hours_from'] ) ? min( 23, absint( $_POST['hours_from'] ) ) : 9;
+		$s['hours_to']      = isset( $_POST['hours_to'] ) ? max( 1, min( 24, absint( $_POST['hours_to'] ) ) ) : 17;
+		$s['weekdays_only'] = ! empty( $_POST['weekdays_only'] );
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		if ( 'at' === $s['when'] && null === self::start_utc( (string) $s['start_at'] ) ) {
+			return null;
+		}
+		if ( $s['hours'] && $s['hours_from'] >= $s['hours_to'] ) {
+			return null;
+		}
+		return $s;
+	}
+
+	/** A local "2026-10-04T13:00" of the site's time zone as UTC, or null. */
+	private static function start_utc( string $local ): ?string {
+		$date = \DateTimeImmutable::createFromFormat( 'Y-m-d\TH:i', $local, wp_timezone() );
+		return false === $date ? null : $date->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d\TH:i:s\Z' );
+	}
+
+	/**
+	 * The schedule as the service reads it.
+	 *
+	 * @param array<string, mixed> $s From read_schedule_fields().
+	 * @return array<string, mixed>
+	 */
+	private static function service_schedule( array $s ): array {
+		$out = array( 'timeZone' => wp_timezone_string() );
+		if ( 'at' === $s['when'] ) {
+			$out['start'] = self::start_utc( (string) $s['start_at'] );
+		}
+		if ( 'days' === $s['spread'] ) {
+			$out['spreadDays'] = (int) $s['spread_days'];
+		}
+		if ( $s['hours'] ) {
+			$out['hours'] = array( 'from' => (int) $s['hours_from'], 'to' => (int) $s['hours_to'], 'weekdaysOnly' => (bool) $s['weekdays_only'] );
+		}
+		return $out;
 	}
 
 	/**
@@ -121,8 +226,26 @@ final class Admin_Past {
 			echo '<p>' . esc_html__( 'Not a single invitation would be created, mostly for lack of consent. There is nothing to schedule.', 'fruity-reviews' ) . '</p>';
 			return;
 		}
-		echo '<p>' . esc_html__( 'Nothing is stored yet. “Schedule invitations” schedules them for good; they go out spread over the next days.', 'fruity-reviews' ) . '</p>';
-		Admin::form_start( self::ACTION, array( 'op' => 'commit', 'from' => (string) ( $state['from'] ?? '' ) ) );
+		if ( ! empty( $state['first'] ) ) {
+			$first = Admin::date_time( (string) $state['first'] );
+			$last  = Admin::date_time( (string) ( $state['last'] ?? $state['first'] ) );
+			/* translators: 1: date and time of the first invitation, 2: of the last */
+			echo '<p>' . esc_html( $first === $last ? sprintf( __( 'They go out on %s.', 'fruity-reviews' ), $first ) : sprintf( __( 'The first goes out on %1$s, the last on %2$s.', 'fruity-reviews' ), $first, $last ) ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'A customer who got an invitation in the last 30 days is asked only after that, so single invitations can come later.', 'fruity-reviews' ) . '</p>';
+		}
+		echo '<p>' . esc_html__( 'Nothing is stored yet. “Schedule invitations” schedules them for good, at these times.', 'fruity-reviews' ) . '</p>';
+		$schedule = array_merge( self::DEFAULT_SCHEDULE, (array) ( $state['schedule'] ?? array() ) );
+		$hidden   = array( 'op' => 'commit', 'from' => (string) ( $state['from'] ?? '' ) );
+		foreach ( $schedule as $name => $value ) {
+			if ( is_bool( $value ) ) {
+				if ( $value ) {
+					$hidden[ $name ] = '1';
+				}
+			} else {
+				$hidden[ $name ] = (string) $value;
+			}
+		}
+		Admin::form_start( self::ACTION, $hidden );
 		submit_button( __( 'Schedule invitations', 'fruity-reviews' ), 'primary', 'submit', false );
 		echo '</form>';
 	}
@@ -149,6 +272,10 @@ final class Admin_Past {
 		if ( false === $from_time || $from_time >= $start ) {
 			Admin::back( 'invitations', array( 'problem' => 'past_day' ) );
 		}
+		$schedule = self::read_schedule_fields();
+		if ( null === $schedule ) {
+			Admin::back( 'invitations', array( 'problem' => 'past_schedule' ) );
+		}
 
 		$collected = Orders::past_reports( $from_time, (int) $start );
 		$summary   = array(
@@ -158,6 +285,9 @@ final class Admin_Past {
 			'planned'   => 0,
 			'skipped'   => array(),
 			'truncated' => $collected['truncated'],
+			'schedule'  => $schedule,
+			'first'     => null,
+			'last'      => null,
 		);
 		foreach ( $collected['left_out'] as $reason => $count ) {
 			if ( $count > 0 ) {
@@ -166,7 +296,7 @@ final class Admin_Past {
 			$summary['received'] += $count;
 		}
 		foreach ( array_chunk( $collected['orders'], self::CHUNK ) as $chunk ) {
-			$sent = Service::shop_request( 'POST', 'orders/past', array( 'orders' => $chunk ) + ( 'commit' === $op ? array( 'commit' => true ) : array() ) );
+			$sent = Service::shop_request( 'POST', 'orders/past', array( 'orders' => $chunk, 'schedule' => self::service_schedule( $schedule ) ) + ( 'commit' === $op ? array( 'commit' => true ) : array() ) );
 			if ( 200 !== $sent['status'] || ! is_array( $sent['body'] ) ) {
 				Admin::back( 'invitations', array( 'problem' => 403 === $sent['status'] ? 'not_in_tier' : 'unreachable' ) );
 			}
@@ -176,6 +306,12 @@ final class Admin_Past {
 			$summary['planned']  += (int) ( $part['planned'] ?? 0 ) + (int) ( $part['merged'] ?? 0 );
 			foreach ( (array) ( $part['skipped'] ?? array() ) as $reason => $count ) {
 				$summary['skipped'][ $reason ] = ( $summary['skipped'][ $reason ] ?? 0 ) + (int) $count;
+			}
+			foreach ( array( 'first', 'last' ) as $end ) {
+				$time = isset( $part[ $end ] ) && is_string( $part[ $end ] ) ? $part[ $end ] : null;
+				if ( null !== $time && ( null === $summary[ $end ] || ( 'first' === $end ? $time < $summary[ $end ] : $time > $summary[ $end ] ) ) ) {
+					$summary[ $end ] = $time;
+				}
 			}
 		}
 		set_transient( self::transient_key(), $summary, 15 * MINUTE_IN_SECONDS );

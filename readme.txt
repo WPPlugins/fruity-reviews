@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.14
+Stable tag: 0.3.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,10 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.15 =
+* Asking past orders: choose when the invitations go out, now or at a start, all at once or spread evenly over up to 30 days, optionally only in business hours. The preview shows when the first and the last one goes out; planned invitations show the time.
+* With "all buyers", the notice on the right to object also stands under PayPal Payments' express buttons on the product page, in the cart and in the mini cart, and above the cart block. Orders paid there right away now get an invitation too.
 
 = 0.3.14 =
 * Privacy: while you ask only buyers who agreed, an order without consent no longer leaves your shop, also when you ask past orders. A consent given with an earlier order of the same buyer counts.

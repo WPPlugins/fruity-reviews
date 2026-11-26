@@ -13,6 +13,16 @@
  * the service writes only to orders with this mark, so older orders get nothing
  * (docs/recht/wordpress/entscheidungen.md, question 19).
  *
+ * PayPal Payments can sell without the checkout: its buttons on the product
+ * page, in the cart and in the mini cart create and pay the order right after
+ * the buyer approves at PayPal ("pay now"). The notice stands under these
+ * buttons too, through the actions PayPal Payments runs where it draws them
+ * (its Apple Pay and Google Pay buttons use the same ones), and such an order
+ * gets the mark with the place it came from (question 23). The cart block
+ * shows the notice above itself, as the checkout block does. The mark is set
+ * only during PayPal Payments' approval request from the shop: its agentic
+ * checkout builds orders the same way, but no buyer saw the shop there.
+ *
  * Unsubscribing in MailPoet counts as an objection in both cases (question 20).
  *
  * If Germanized shows its own checkbox for review requests, the plugin shows
@@ -52,6 +62,22 @@ final class Consent {
 	/** Order meta: the version of the notice on the right to object this checkout showed. */
 	public const META_NOTICE = '_fruity_reviews_objection_notice';
 
+	/** Order meta: where the notice stood when it was not the checkout, e.g. "paypal-express". */
+	public const META_NOTICE_PLACE = '_fruity_reviews_objection_notice_place';
+
+	/**
+	 * Actions PayPal Payments runs right after drawing its buttons outside the
+	 * checkout (modules/ppcp-button/src/Assets/SmartButton.php).
+	 */
+	public const PAYPAL_BUTTON_ACTIONS = array(
+		'woocommerce_paypal_payments_single_product_button_render',
+		'woocommerce_paypal_payments_cart_button_render',
+		'woocommerce_paypal_payments_minicart_button_render',
+	);
+
+	/** Whether PayPal Payments is handling an approval from the shop right now (see approval_started()). */
+	private static bool $paypal_approval = false;
+
 	/** Order meta of the classic checkout. "yes" or absent. */
 	public const META = '_fruity_reviews_consent';
 
@@ -68,6 +94,13 @@ final class Consent {
 		add_action( 'woocommerce_init', array( self::class, 'block_field' ) );
 		add_filter( 'render_block_woocommerce/checkout', array( self::class, 'block_notice' ) );
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( self::class, 'mark_order' ) );
+		add_filter( 'render_block_woocommerce/cart', array( self::class, 'block_notice' ) );
+		foreach ( self::PAYPAL_BUTTON_ACTIONS as $action ) {
+			// Late, so the notice comes after Apple Pay and Google Pay, which use the same actions.
+			add_action( $action, array( self::class, 'express_notice' ), 100 );
+		}
+		add_action( 'woocommerce_paypal_payments_approve_order_request_started', array( self::class, 'approval_started' ) );
+		add_action( 'woocommerce_paypal_payments_woocommerce_order_created_from_cart', array( self::class, 'mark_express_order' ) );
 	}
 
 	/** Whether this plugin shows its own checkbox. */
@@ -161,6 +194,31 @@ final class Consent {
 		if ( doing_action( 'woocommerce_store_api_checkout_update_order_meta' ) ) {
 			$order->save();
 		}
+	}
+
+	/** The notice under PayPal Payments' buttons outside the checkout. */
+	public static function express_notice(): void {
+		self::classic_notice();
+	}
+
+	/** PayPal Payments starts handling the buyer's approval (wc-ajax ppc-approve-order). */
+	public static function approval_started(): void {
+		self::$paypal_approval = true;
+	}
+
+	/**
+	 * Marks an order PayPal Payments created from the cart, without the
+	 * checkout, while it handles the buyer's approval.
+	 *
+	 * @param WC_Order $order The order PayPal Payments just created.
+	 */
+	public static function mark_express_order( $order ): void {
+		if ( ! $order instanceof WC_Order || ! self::$paypal_approval || ! self::shows_notice() ) {
+			return;
+		}
+		$order->update_meta_data( self::META_NOTICE, self::notice_version() );
+		$order->update_meta_data( self::META_NOTICE_PLACE, 'paypal-express' );
+		$order->save();
 	}
 
 	/** Whether this order's checkout told the buyer of the right to object. */

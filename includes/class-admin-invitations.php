@@ -85,8 +85,8 @@ final class Admin_Invitations {
 				/* translators: 1: date, 2: status of the mail */
 				echo esc_html( sprintf( __( 'Invitation on %1$s: %2$s', 'fruity-reviews' ), Admin::date( $invitation['sentAt'] ?? null ), self::mail_label( (string) $invitation['invitationMail'] ) ) );
 			} elseif ( 'planned' === $status && ! empty( $invitation['scheduledFor'] ) ) {
-				/* translators: %s: date */
-				echo esc_html( sprintf( __( 'Invitation scheduled for %s', 'fruity-reviews' ), Admin::date( $invitation['scheduledFor'] ) ) );
+				/* translators: %s: date and time */
+				echo esc_html( sprintf( __( 'Invitation scheduled for %s', 'fruity-reviews' ), Admin::date_time( (string) $invitation['scheduledFor'] ) ) );
 			} else {
 				echo esc_html__( 'No sending scheduled', 'fruity-reviews' );
 			}
