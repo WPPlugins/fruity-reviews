@@ -16,12 +16,16 @@
  * PayPal Payments can sell without the checkout: its buttons on the product
  * page, in the cart and in the mini cart create and pay the order right after
  * the buyer approves at PayPal ("pay now"). The notice stands under these
- * buttons too, through the actions PayPal Payments runs where it draws them
- * (its Apple Pay and Google Pay buttons use the same ones), and such an order
- * gets the mark with the place it came from (question 23). The cart block
- * shows the notice above itself, as the checkout block does. The mark is set
- * only during PayPal Payments' approval request from the shop: its agentic
- * checkout builds orders the same way, but no buyer saw the shop there.
+ * buttons too, and such an order gets the mark with the place it came from
+ * (question 23). PayPal Payments draws its buttons in two ways (the classic
+ * SmartButton and SDK v6); both use the same places, given by its renderer
+ * filters, and the same priorities. The plugin wraps that place and adds the
+ * notice only if a button of PayPal Payments came out there (an element with
+ * an id starting "ppc-button-", which also covers its Apple Pay and Google
+ * Pay buttons). The cart block shows the notice above itself, as the checkout
+ * block does. The mark is set only during PayPal Payments' approval request
+ * from the shop: its agentic checkout builds orders the same way, but no
+ * buyer saw the shop there.
  *
  * Unsubscribing in MailPoet counts as an objection in both cases (question 20).
  *
@@ -66,14 +70,19 @@ final class Consent {
 	public const META_NOTICE_PLACE = '_fruity_reviews_objection_notice_place';
 
 	/**
-	 * Actions PayPal Payments runs right after drawing its buttons outside the
-	 * checkout (modules/ppcp-button/src/Assets/SmartButton.php).
+	 * Where PayPal Payments draws its buttons outside the checkout: its filter
+	 * for the action, the default action and the priority it renders at. The
+	 * same in its SmartButton (modules/ppcp-button/src/Assets/SmartButton.php)
+	 * and its SDK v6 (modules/ppcp-sdk-v6/src/SdkV6Module.php).
 	 */
-	public const PAYPAL_BUTTON_ACTIONS = array(
-		'woocommerce_paypal_payments_single_product_button_render',
-		'woocommerce_paypal_payments_cart_button_render',
-		'woocommerce_paypal_payments_minicart_button_render',
+	public const PAYPAL_PLACES = array(
+		array( 'woocommerce_paypal_payments_single_product_renderer_hook', 'woocommerce_single_product_summary', 31 ),
+		array( 'woocommerce_paypal_payments_proceed_to_checkout_button_renderer_hook', 'woocommerce_proceed_to_checkout', 20 ),
+		array( 'woocommerce_paypal_payments_mini_cart_button_renderer_hook', 'woocommerce_widget_shopping_cart_after_buttons', 30 ),
 	);
+
+	/** Output buffer levels of the places being watched, innermost last. */
+	private static array $watching = array();
 
 	/** Whether PayPal Payments is handling an approval from the shop right now (see approval_started()). */
 	private static bool $paypal_approval = false;
@@ -95,10 +104,8 @@ final class Consent {
 		add_filter( 'render_block_woocommerce/checkout', array( self::class, 'block_notice' ) );
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( self::class, 'mark_order' ) );
 		add_filter( 'render_block_woocommerce/cart', array( self::class, 'block_notice' ) );
-		foreach ( self::PAYPAL_BUTTON_ACTIONS as $action ) {
-			// Late, so the notice comes after Apple Pay and Google Pay, which use the same actions.
-			add_action( $action, array( self::class, 'express_notice' ), 100 );
-		}
+		// After PayPal Payments has registered its own places (SDK v6 does it on "wp").
+		add_action( 'wp', array( self::class, 'watch_paypal_buttons' ), 20 );
 		add_action( 'woocommerce_paypal_payments_approve_order_request_started', array( self::class, 'approval_started' ) );
 		add_action( 'woocommerce_paypal_payments_woocommerce_order_created_from_cart', array( self::class, 'mark_express_order' ) );
 	}
@@ -196,9 +203,39 @@ final class Consent {
 		}
 	}
 
-	/** The notice under PayPal Payments' buttons outside the checkout. */
-	public static function express_notice(): void {
-		self::classic_notice();
+	/**
+	 * Wraps the places where PayPal Payments draws its buttons outside the
+	 * checkout, one priority before and after it.
+	 */
+	public static function watch_paypal_buttons(): void {
+		if ( is_admin() || ! self::shows_notice() ) {
+			return;
+		}
+		foreach ( self::PAYPAL_PLACES as list( $filter, $default, $priority ) ) {
+			$hook = (string) apply_filters( $filter, $default ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- PayPal Payments' own filters, read as it reads them.
+			add_action( $hook, array( self::class, 'watch_start' ), $priority - 1 );
+			add_action( $hook, array( self::class, 'watch_end' ), $priority + 1 );
+		}
+	}
+
+	/** Starts listening to what the place prints. */
+	public static function watch_start(): void {
+		ob_start();
+		self::$watching[] = ob_get_level();
+	}
+
+	/** Prints what the place printed, and the notice after it if a button of PayPal Payments was among it. */
+	public static function watch_end(): void {
+		$level = array_pop( self::$watching );
+		// Someone closed our buffer in between: nothing to add to, never close a foreign one.
+		if ( null === $level || ob_get_level() !== $level ) {
+			return;
+		}
+		$html = (string) ob_get_clean();
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- printed by other plugins, passed on unchanged.
+		if ( false !== strpos( $html, 'id="ppc-button-' ) ) {
+			self::classic_notice();
+		}
 	}
 
 	/** PayPal Payments starts handling the buyer's approval (wc-ajax ppc-approve-order). */

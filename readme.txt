@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.15
+Stable tag: 0.3.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.16 =
+* Fix: the notice on the right to object under PayPal Payments' express buttons now also appears with its newer button rendering (SDK v6). It is shown only where a PayPal button actually is.
 
 = 0.3.15 =
 * Asking past orders: choose when the invitations go out, now or at a start, all at once or spread evenly over up to 30 days, optionally only in business hours. The preview shows when the first and the last one goes out; planned invitations show the time.
