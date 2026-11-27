@@ -235,6 +235,11 @@ final class Admin_Settings {
 				<td>
 					<label><input type="checkbox" name="auto_display" value="yes" <?php checked( Placement::automatic() ); ?>> <?php esc_html_e( 'Show reviews at the product page by themselves', 'fruity-reviews' ); ?></label>
 					<p class="description"><?php esc_html_e( 'Switch off if you place the blocks "Review stars" and "Review list" or the shortcodes [fruity_reviews_stars] and [fruity_reviews_list] yourself.', 'fruity-reviews' ); ?></p>
+					<fieldset><legend><?php esc_html_e( 'Stars at the title', 'fruity-reviews' ); ?></legend>
+						<label><input type="radio" name="star_position" value="below" <?php checked( ! Placement::above_title() ); ?>> <?php esc_html_e( 'below the title', 'fruity-reviews' ); ?></label>
+						<label><input type="radio" name="star_position" value="above" <?php checked( Placement::above_title() ); ?>> <?php esc_html_e( 'above the title', 'fruity-reviews' ); ?></label>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'Once the display is taken over, the stars also show in product lists (shop, categories, search).', 'fruity-reviews' ); ?></p>
 				</td>
 			</tr>
 			<tr>
@@ -357,6 +362,7 @@ final class Admin_Settings {
 			update_option( Orders::OPTION_TRIGGER, $status, false );
 			update_option( Placement::OPTION_AUTO, isset( $_POST['auto_display'] ) ? 'yes' : 'no', false );
 			update_option( Placement::OPTION_STRUCTURED_DATA, isset( $_POST['structured_data'] ) ? 'yes' : 'no', false );
+			update_option( Placement::OPTION_STAR_POSITION, isset( $_POST['star_position'] ) && 'above' === $_POST['star_position'] ? 'above' : 'below', false );
 			update_option( Display::OPTION_CREDIT, isset( $_POST['show_credit'] ) ? 'yes' : 'no', false );
 			update_option( Preview::OPTION, isset( $_POST['preview'] ) ? 'yes' : 'no', false );
 		}

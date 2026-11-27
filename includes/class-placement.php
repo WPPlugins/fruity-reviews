@@ -41,6 +41,9 @@ final class Placement {
 	/** "yes" (default) or "no": list and stars at the product page by themselves. */
 	public const OPTION_AUTO = 'fruity_reviews_auto_display';
 
+	/** "below" (default) or "above": the stars at the product's title. */
+	public const OPTION_STAR_POSITION = 'fruity_reviews_star_position';
+
 	/** "yes" (default) or "no": reviews in the structured data for search engines. */
 	public const OPTION_STRUCTURED_DATA = 'fruity_reviews_structured_data';
 
@@ -49,7 +52,9 @@ final class Placement {
 
 	public static function register(): void {
 		add_filter( 'woocommerce_product_tabs', array( self::class, 'tabs' ), 98 );
-		add_action( 'woocommerce_single_product_summary', array( self::class, 'title_stars' ), 9 );
+		// The title is at 5, WooCommerce's own rating at 10.
+		add_action( 'woocommerce_single_product_summary', array( self::class, 'title_stars' ), self::above_title() ? 4 : 9 );
+		add_action( 'woocommerce_after_shop_loop_item_title', array( self::class, 'loop_stars' ), 4 );
 		add_filter( 'woocommerce_product_get_average_rating', array( self::class, 'average_rating' ), 10, 2 );
 		add_filter( 'woocommerce_product_get_rating_counts', array( self::class, 'rating_counts' ), 10, 2 );
 		add_filter( 'woocommerce_product_get_review_count', array( self::class, 'review_count' ), 10, 2 );
@@ -127,6 +132,28 @@ final class Placement {
 		}
 		remove_action( 'woocommerce_single_product_summary', 'woocommerce_template_single_rating', 10 );
 		echo Display::render_stars( Display::product_id() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Display.
+	}
+
+	public static function above_title(): bool {
+		return 'above' === get_option( self::OPTION_STAR_POSITION, 'below' );
+	}
+
+	/**
+	 * The stars in product lists once taken over. WooCommerce draws its own
+	 * there only while its reviews are switched on (wc_review_ratings_enabled(),
+	 * loop/rating.php), and a shop that uses this plugin usually has them off;
+	 * so the plugin draws them itself and takes WooCommerce's out, which would
+	 * otherwise show twice.
+	 */
+	public static function loop_stars(): void {
+		if ( ! self::taken_over() || self::block_theme() ) {
+			return;
+		}
+		remove_action( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_rating', 5 );
+		global $product;
+		if ( $product instanceof WC_Product ) {
+			echo Display::render_loop_stars( $product->get_id() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Display.
+		}
 	}
 
 	/** Whether the active theme is a block theme. Filterable for tests. */

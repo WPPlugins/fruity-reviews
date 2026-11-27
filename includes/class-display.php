@@ -209,6 +209,30 @@ final class Display {
 	}
 
 	/**
+	 * The stars in product lists (shop, categories, search): stars, average,
+	 * count and the short line that the check is explained at the product
+	 * (§ 5b Abs. 3 UWG; a link cannot go here, the card is a link). Real
+	 * reviews only, no preview: sample stars at every product would mislead.
+	 *
+	 * @param int $product_id Product.
+	 */
+	public static function render_loop_stars( int $product_id ): string {
+		$data = self::data( $product_id );
+		if ( null === $data || empty( $data['summary']['count'] ) ) {
+			return '';
+		}
+		wp_enqueue_style( 'fruity-reviews' );
+		$summary = $data['summary'];
+		$average = self::average( $summary );
+		/* translators: %s: average, e.g. 4.7 */
+		$label = sprintf( __( '%s out of 5 stars', 'fruity-reviews' ), $average );
+		return '<div class="fruity-reviews fruity-reviews--loop"' . self::colour() . '>'
+			. self::stars( (float) $summary['average'], $label )
+			. ' <span aria-hidden="true">' . esc_html( $average ) . '</span> <span>(' . esc_html( number_format_i18n( (int) $summary['count'] ) ) . ')</span>'
+			. '<small class="fruity-reviews__list-note">' . esc_html__( 'How reviews are checked: see the product page', 'fruity-reviews' ) . '</small></div>';
+	}
+
+	/**
 	 * The list: heading, figures, authenticity notice, reviews.
 	 *
 	 * @param int   $product_id Product.
@@ -227,9 +251,9 @@ final class Display {
 		$initial  = max( 1, min( 10, (int) ( $args['initial'] ?? self::DEFAULT_INITIAL ) ) );
 		$count    = (int) $summary['count'];
 		$with     = (int) ( $summary['with_text'] ?? 0 );
-		// The whole list, own and taken-over reviews, for "Mehr anzeigen".
-		// Fields written before 2026-11 lack list_with_text.
-		$listed   = (int) ( $summary['list_with_text'] ?? $with );
+		// The whole list, own and taken-over reviews, with and without text,
+		// for "Mehr anzeigen". Older fields have only list_with_text, or neither.
+		$listed   = (int) ( $summary['list_count'] ?? $summary['list_with_text'] ?? $with );
 		$average  = self::average( $summary );
 		$shop     = get_bloginfo( 'name' );
 		$preview  = ! empty( $data['preview'] );
@@ -327,7 +351,7 @@ final class Display {
 						</ul>
 					</details>
 				<?php endif; ?>
-				<?php if ( $with > count( $latest ) ) : ?>
+				<?php if ( $listed > count( $latest ) ) : ?>
 					<p><button type="button" class="fruity-reviews__load" hidden><?php esc_html_e( 'Show more', 'fruity-reviews' ); ?></button></p>
 				<?php endif; ?>
 			<?php endif; ?>
@@ -374,7 +398,9 @@ final class Display {
 			/* translators: date format of a review, PHP date(); German: "j. F Y" */
 			$html .= ' <time class="fruity-reviews__date" datetime="' . esc_attr( gmdate( 'Y-m-d', $date ) ) . '">' . esc_html( wp_date( __( 'j F Y', 'fruity-reviews' ), $date, new \DateTimeZone( 'UTC' ) ) ) . '</time>';
 		}
-		$html .= '</p><p>' . nl2br( esc_html( (string) ( $review['text'] ?? '' ) ) ) . '</p><p class="fruity-reviews__badges">';
+		// A review without text has no text line: stars, name and date say it all.
+		$text  = trim( (string) ( $review['text'] ?? '' ) );
+		$html .= '</p>' . ( '' !== $text ? '<p>' . nl2br( esc_html( $text ) ) . '</p>' : '' ) . '<p class="fruity-reviews__badges">';
 		if ( ! empty( $review['origin_shop'] ) ) {
 			// Taken over from another shop of the merchant: never a bare "Geprüfter Kauf".
 			/* translators: %s: address of another shop of the merchant */

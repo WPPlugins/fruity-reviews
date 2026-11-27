@@ -64,6 +64,7 @@
 .fruity-reviews__check summary { cursor: pointer; }
 .fruity-reviews__check p { margin: 0.25em 0 0; max-width: 40em; }
 .fruity-reviews__list-note { display: block; font-size: 0.8em; }
+.fruity-reviews--loop { margin: 0.25em 0; font-size: 0.9em; }
 /* In Gratis (docs/tarifmodell.md § 6.1): font and colour of the theme, only some room above. */
 .fruity-reviews__credit { margin-block-start: 1.5em; }
 /* The preview with sample reviews (class-preview.php), only for administrators: framed in the theme's text colour. */

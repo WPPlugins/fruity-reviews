@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.20
+Stable tag: 0.3.22
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,14 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.22 =
+* Reviews without text are now listed at the product too, with stars, name, date and badge, newest first among all others. Before, they only counted in the figures.
+
+= 0.3.21 =
+* Stars in product lists (shop, categories, search) once the display is taken over, also when WooCommerce's own reviews are switched off.
+* Choose whether the stars stand above or below the product title.
+* Reviews: new view "By product" with count, average, reviews with text, waiting and latest per product, products without reviews at the end; every list can be narrowed to one product.
 
 = 0.3.20 =
 * "Take over the display" now shows a check first: whether WooCommerce reviews exist (import them first) and whether another plugin also changes WooCommerce's stars, named.

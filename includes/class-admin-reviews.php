@@ -53,6 +53,7 @@ final class Admin_Reviews {
 			'reported'  => __( 'Reported', 'fruity-reviews' ),
 			'published' => __( 'Published', 'fruity-reviews' ),
 			'archived'  => __( 'Archive', 'fruity-reviews' ),
+			'products'  => __( 'By product', 'fruity-reviews' ),
 		);
 	}
 
@@ -78,10 +79,22 @@ final class Admin_Reviews {
 			self::render_reports();
 			return;
 		}
-		$answer = Service::shop_request( 'GET', 'reviews?status=' . $status );
+		if ( 'products' === $status ) {
+			self::render_products();
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only filters the list.
+		$product = isset( $_GET['product'] ) ? (string) absint( $_GET['product'] ) : '';
+		$product = '0' === $product ? '' : $product;
+		self::render_product_filter( $status, $product );
+		$answer = Service::shop_request( 'GET', 'reviews?status=' . $status . ( '' !== $product ? '&product=' . rawurlencode( $product ) : '' ) );
 		if ( 200 !== $answer['status'] || ! is_array( $answer['body'] ) ) {
 			Admin::unreachable();
 			return;
+		}
+		if ( '' !== $product ) {
+			// Also here, for a service that does not filter yet.
+			$answer['body'] = array_values( array_filter( $answer['body'], fn( $r ) => ! isset( $r['productRef'] ) || (string) $r['productRef'] === $product ) );
 		}
 		if ( array() === $answer['body'] ) {
 			$empty = array(
@@ -95,6 +108,92 @@ final class Admin_Reviews {
 		foreach ( $answer['body'] as $review ) {
 			self::render_review( (array) $review, $status );
 		}
+	}
+
+	/** The shop's published products, by title: id => title. */
+	private static function products(): array {
+		$ids = wc_get_products(
+			array(
+				'status'  => 'publish',
+				'limit'   => -1,
+				'return'  => 'ids',
+				'orderby' => 'title',
+				'order'   => 'ASC',
+			)
+		);
+		$products = array();
+		foreach ( (array) $ids as $id ) {
+			$products[ (int) $id ] = get_the_title( (int) $id );
+		}
+		return $products;
+	}
+
+	/**
+	 * The choice of one product above a list, as a plain GET form.
+	 *
+	 * @param string $status  The list.
+	 * @param string $product The product chosen, or empty for all.
+	 */
+	private static function render_product_filter( string $status, string $product ): void {
+		echo '<form method="get" style="margin:0 0 1em">';
+		echo '<input type="hidden" name="page" value="fruity-reviews"><input type="hidden" name="view" value="reviews"><input type="hidden" name="status" value="' . esc_attr( $status ) . '">';
+		echo '<label for="fr-product">' . esc_html__( 'Product', 'fruity-reviews' ) . '</label> <select id="fr-product" name="product"><option value="">' . esc_html__( 'All products', 'fruity-reviews' ) . '</option>';
+		foreach ( self::products() as $id => $title ) {
+			echo '<option value="' . esc_attr( (string) $id ) . '"' . selected( (string) $id, $product, false ) . '>' . esc_html( $title ) . '</option>';
+		}
+		echo '</select> <button type="submit" class="button">' . esc_html__( 'Show', 'fruity-reviews' ) . '</button></form>';
+	}
+
+	/**
+	 * Every published product with its reviews: count, average, with text,
+	 * waiting, the latest; products without a review at the end, so the gaps
+	 * show. Reviews from another shop of the merchant do not count, as at the
+	 * product page.
+	 */
+	private static function render_products(): void {
+		$published = Service::shop_request( 'GET', 'reviews?status=published' );
+		$pending   = Service::shop_request( 'GET', 'reviews?status=pending' );
+		if ( 200 !== $published['status'] || ! is_array( $published['body'] ) || 200 !== $pending['status'] || ! is_array( $pending['body'] ) ) {
+			Admin::unreachable();
+			return;
+		}
+		$rows = array();
+		foreach ( self::products() as $id => $title ) {
+			$rows[ (string) $id ] = array( 'title' => $title, 'count' => 0, 'sum' => 0, 'text' => 0, 'pending' => 0, 'latest' => '' );
+		}
+		foreach ( $published['body'] as $review ) {
+			$ref = (string) ( $review['productRef'] ?? '' );
+			if ( ! isset( $rows[ $ref ] ) || ! empty( $review['originShop'] ) ) {
+				continue;
+			}
+			++$rows[ $ref ]['count'];
+			$rows[ $ref ]['sum'] += (int) ( $review['rating'] ?? 0 );
+			$rows[ $ref ]['text'] += '' !== trim( (string) ( $review['text'] ?? '' ) ) ? 1 : 0;
+			$rows[ $ref ]['latest'] = max( $rows[ $ref ]['latest'], (string) ( $review['date'] ?? '' ) );
+		}
+		foreach ( $pending['body'] as $review ) {
+			$ref = (string) ( $review['productRef'] ?? '' );
+			if ( isset( $rows[ $ref ] ) ) {
+				++$rows[ $ref ]['pending'];
+			}
+		}
+		// Most reviews first; the title decides among equals and keeps the rest in order.
+		uasort( $rows, fn( $a, $b ) => array( $b['count'], $b['pending'] ) <=> array( $a['count'], $a['pending'] ) ?: strcasecmp( $a['title'], $b['title'] ) );
+		$without = count( array_filter( $rows, fn( $r ) => 0 === $r['count'] && 0 === $r['pending'] ) );
+		/* translators: 1: products with reviews, 2: products in all */
+		echo '<p>' . esc_html( sprintf( __( '%1$s of %2$s products have reviews.', 'fruity-reviews' ), number_format_i18n( count( $rows ) - $without ), number_format_i18n( count( $rows ) ) ) ) . '</p>';
+		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Product', 'fruity-reviews' ) . '</th><th>' . esc_html__( 'Reviews', 'fruity-reviews' ) . '</th><th>' . esc_html__( 'Average', 'fruity-reviews' ) . '</th><th>' . esc_html__( 'With text', 'fruity-reviews' ) . '</th><th>' . esc_html__( 'Waiting', 'fruity-reviews' ) . '</th><th>' . esc_html__( 'Latest', 'fruity-reviews' ) . '</th></tr></thead><tbody>';
+		foreach ( $rows as $id => $row ) {
+			$title = $row['count'] > 0 ? '<a href="' . esc_url( Admin::url( 'reviews', array( 'status' => 'published', 'product' => $id ) ) ) . '">' . esc_html( $row['title'] ) . '</a>' : esc_html( $row['title'] );
+			$wait  = $row['pending'] > 0 ? '<a href="' . esc_url( Admin::url( 'reviews', array( 'status' => 'pending', 'product' => $id ) ) ) . '">' . esc_html( number_format_i18n( $row['pending'] ) ) . '</a>' : '–';
+			echo '<tr><td>' . $title . ' <a href="' . esc_url( (string) get_permalink( (int) $id ) ) . '" target="_blank" rel="noopener" class="description">' . esc_html__( 'View', 'fruity-reviews' ) . '</a></td>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+				. '<td>' . esc_html( $row['count'] > 0 ? number_format_i18n( $row['count'] ) : '–' ) . '</td>'
+				. '<td>' . esc_html( $row['count'] > 0 ? '★ ' . number_format_i18n( $row['sum'] / $row['count'], 1 ) : '–' ) . '</td>'
+				. '<td>' . esc_html( $row['count'] > 0 ? number_format_i18n( $row['text'] ) : '–' ) . '</td>'
+				. '<td>' . $wait . '</td>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+				. '<td>' . esc_html( '' !== $row['latest'] ? Admin::date( $row['latest'] ) : '–' ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
 	}
 
 	private static function render_review( array $review, string $status, ?array $report = null ): void {
