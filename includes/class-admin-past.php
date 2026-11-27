@@ -277,7 +277,9 @@ final class Admin_Past {
 			Admin::back( 'invitations', array( 'problem' => 'past_schedule' ) );
 		}
 
-		$collected = Orders::past_reports( $from_time, (int) $start );
+		// With "all buyers" and the merchant's declaration the service writes to every past order (entscheidungen.md, Nr. 24).
+		$all_buyers = 'all' === ( $settings['audience'] ?? null ) && ! empty( $settings['allResponsibility']['confirmed'] );
+		$collected  = Orders::past_reports( $from_time, (int) $start, $all_buyers );
 		$summary   = array(
 			'step'      => $op,
 			'from'      => $from,

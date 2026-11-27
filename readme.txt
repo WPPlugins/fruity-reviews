@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.17
+Stable tag: 0.3.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.18 =
+* Fix: with "all buyers" and your confirmation, asking past orders now also includes buyers without a consent. 0.3.17 still left them in the shop.
 
 = 0.3.17 =
 * "All buyers" now works like the automatic collection of other review services: you confirm once that sending to all buyers is your responsibility, and every buyer gets an invitation, also when you ask past orders.
