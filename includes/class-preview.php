@@ -88,7 +88,6 @@ final class Preview {
 				'average_short'  => 4.2,
 				'with_text'      => 5,
 				'list_with_text' => 5,
-				'list_count'     => 5,
 				'distribution'   => array( '5' => 3, '4' => 1, '3' => 0, '2' => 1, '1' => 0 ),
 				'imported_from'  => array( $source ),
 			),

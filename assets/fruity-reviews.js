@@ -137,10 +137,7 @@
     } else if (review.badge === "verified_purchase") badges.append(el("span", "", texts.verified_purchase));
     else if (review.source) badges.append(el("span", "", (texts.imported || "").replace("__source__", review.source)));
     if (review.incentivized) badges.append(el("span", "", texts.incentivized));
-    // A review without text has no text line, as in includes/class-display.php.
-    item.append(head);
-    if (String(review.text || "").trim() !== "") item.append(text);
-    item.append(badges);
+    item.append(head, text, badges);
     if (review.reply) {
       const reply = el("div", "fruity-reviews__reply");
       const from = el("p");
