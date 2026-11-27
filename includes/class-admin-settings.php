@@ -205,6 +205,8 @@ final class Admin_Settings {
 		if ( $taken ) {
 			/* translators: 1: user, 2: date */
 			echo '<p><strong>' . esc_html( sprintf( __( 'Taken over by %1$s on %2$s.', 'fruity-reviews' ), (string) ( $s['display']['by'] ?? '' ), Admin::date( $s['display']['at'] ?? null ) ) ) . '</strong></p>';
+		} else {
+			Takeover_Check::render();
 		}
 		Admin::form_start( self::TAKEOVER_ACTION, array( 'takenOver' => $taken ? '0' : '1' ) );
 		submit_button( $taken ? __( 'Show WooCommerce\'s reviews again', 'fruity-reviews' ) : __( 'Take over the display', 'fruity-reviews' ), $taken ? 'secondary' : 'primary', 'submit' );
@@ -338,6 +340,8 @@ final class Admin_Settings {
 		Admin::guard();
 		check_admin_referer( self::TAKEOVER_ACTION );
 		$on     = isset( $_POST['takenOver'] ) && '1' === $_POST['takenOver'];
+		// The merchant has decided: no automatic takeover any more.
+		update_option( Takeover_Check::OPTION_DONE, 'yes', false );
 		$answer = Service::shop_request( 'PUT', 'settings/display', array( 'takenOver' => $on, 'user' => Admin::user() ) );
 		Sync::run();
 		Admin::back( 'settings', 200 === $answer['status'] ? array( 'notice' => 'saved' ) : array( 'problem' => 'unreachable' ) );

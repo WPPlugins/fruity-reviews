@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.19
+Stable tag: 0.3.20
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,10 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.20 =
+* "Take over the display" now shows a check first: whether WooCommerce reviews exist (import them first) and whether another plugin also changes WooCommerce's stars, named.
+* If nothing is in the way, the display is taken over by itself once after connecting, with a notice. You can switch back any time.
 
 = 0.3.19 =
 * New name and short description in the plugin directory: "Fruity Reviews: Product Reviews for WooCommerce".

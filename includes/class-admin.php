@@ -254,6 +254,7 @@ final class Admin {
 			Connection::poll();
 		} elseif ( Plugin::is_connected() ) {
 			Sync::run();
+			Takeover_Check::maybe_auto();
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only selects the tab.
 		$view  = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : '';
@@ -274,6 +275,7 @@ final class Admin {
 		}
 		echo '</nav>';
 		self::notices();
+		Takeover_Check::auto_notice();
 		switch ( $view ) {
 			case 'reviews':
 				Admin_Reviews::render();
