@@ -86,7 +86,7 @@ final class Admin_Past {
 
 		echo '<h2>' . esc_html__( 'Ask past orders for reviews', 'fruity-reviews' ) . '</h2>';
 		// Part of Groß (docs/tarifmodell.md § 1). Always shown: the service decides and refuses outside the tier (guideline 5).
-		echo '<p>' . esc_html__( 'Orders from before the start date get no invitation on their own. Here you ask them once: only customers with a provable consent, every order at most once, at most 50 invitations per day, unsubscribes and the blocklist still apply. Review requests for purchases more than a year ago are never sent.', 'fruity-reviews' ) . '</p>';
+		echo '<p>' . esc_html__( 'Orders from before the start date get no invitation on their own. Here you ask them once: with “All buyers” and your confirmation every customer, otherwise only customers with a provable consent; every order at most once, at most 50 invitations per day, unsubscribes and the blocklist still apply. Review requests for purchases more than a year ago are never sent.', 'fruity-reviews' ) . '</p>';
 		if ( empty( $settings['enabled'] ) || null === $start ) {
 			echo '<p>' . esc_html__( 'Please finish the setup and switch on sending first.', 'fruity-reviews' ) . '</p>';
 			return;

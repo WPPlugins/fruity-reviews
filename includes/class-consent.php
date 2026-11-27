@@ -162,10 +162,20 @@ final class Consent {
 		return '' === $url ? '' : ' <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Privacy notice', 'fruity-reviews' ) . '</a>';
 	}
 
+	/**
+	 * The notice as fine print, like the payment providers' own small lines:
+	 * the law asks for it to be clear, not big, and the theme's paragraph
+	 * size made it look like product text. Inline, because the plugin's
+	 * stylesheet is not loaded in the checkout or under the PayPal buttons.
+	 */
+	private static function notice_html(): string {
+		return '<p class="fruity-reviews-objection-notice" style="font-size:0.8em;line-height:1.45;opacity:0.75;margin:0.5em 0 1em;">' . esc_html( self::notice() ) . self::privacy_link() . '</p>';
+	}
+
 	/** The notice in the classic checkout, right above the order button. */
 	public static function classic_notice(): void {
 		if ( self::shows_notice() ) {
-			echo '<p class="fruity-reviews-objection-notice">' . esc_html( self::notice() ) . self::privacy_link() . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in privacy_link().
+			echo self::notice_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in notice_html().
 		}
 	}
 
@@ -179,7 +189,7 @@ final class Consent {
 		if ( ! self::shows_notice() ) {
 			return (string) $content;
 		}
-		return '<p class="fruity-reviews-objection-notice">' . esc_html( self::notice() ) . self::privacy_link() . '</p>' . $content;
+		return self::notice_html() . $content;
 	}
 
 	/**

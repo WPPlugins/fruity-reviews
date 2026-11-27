@@ -44,21 +44,22 @@ final class Admin_Settings {
 	/** The service's reasons for not saving (SettingsError), for the merchant. */
 	public static function error( string $code ): string {
 		$messages = array(
-			'wait_days'          => __( 'The waiting time must be between 3 and 30 days.', 'fruity-reviews' ),
-			'reminder_days'      => __( 'The reminder interval must be between 3 and 14 days.', 'fruity-reviews' ),
-			'privacy_url'        => __( 'The address of the privacy policy must start with https://.', 'fruity-reviews' ),
-			'reply_to'           => __( 'The reply-to address is not a valid email address.', 'fruity-reviews' ),
-			'notify_to'          => __( 'The address for notices is not a valid email address.', 'fruity-reviews' ),
-			'start_date'         => __( 'The start date is not a valid date.', 'fruity-reviews' ),
-			'accent'             => __( 'The accent colour must be a hex value such as #006890.', 'fruity-reviews' ),
-			'logo_url'           => __( 'The address of the logo must start with https://.', 'fruity-reviews' ),
-			'mail_text_long'     => __( 'One of your own mail texts is too long. Subject at most 150 characters, first sentence at most 600.', 'fruity-reviews' ),
-			'mail_text_links'    => __( 'Own mail texts may not contain links or HTML.', 'fruity-reviews' ),
-			'needs_audience'     => __( 'Missing before you can switch on: Who would you like to ask for reviews?', 'fruity-reviews' ),
-			'needs_imprint'      => __( 'Missing before you can switch on: the legal notice. It appears in every email.', 'fruity-reviews' ),
-			'needs_reply_to'     => __( 'Missing before you can switch on: the reply-to address.', 'fruity-reviews' ),
-			'needs_start_date'   => __( 'Missing before you can switch on: the start date.', 'fruity-reviews' ),
-			'needs_consent_path' => __( 'Missing before you can switch on: a way for buyers to agree.', 'fruity-reviews' ),
+			'wait_days'                => __( 'The waiting time must be between 3 and 30 days.', 'fruity-reviews' ),
+			'reminder_days'            => __( 'The reminder interval must be between 3 and 14 days.', 'fruity-reviews' ),
+			'privacy_url'              => __( 'The address of the privacy policy must start with https://.', 'fruity-reviews' ),
+			'reply_to'                 => __( 'The reply-to address is not a valid email address.', 'fruity-reviews' ),
+			'notify_to'                => __( 'The address for notices is not a valid email address.', 'fruity-reviews' ),
+			'start_date'               => __( 'The start date is not a valid date.', 'fruity-reviews' ),
+			'accent'                   => __( 'The accent colour must be a hex value such as #006890.', 'fruity-reviews' ),
+			'logo_url'                 => __( 'The address of the logo must start with https://.', 'fruity-reviews' ),
+			'mail_text_long'           => __( 'One of your own mail texts is too long. Subject at most 150 characters, first sentence at most 600.', 'fruity-reviews' ),
+			'mail_text_links'          => __( 'Own mail texts may not contain links or HTML.', 'fruity-reviews' ),
+			'needs_audience'           => __( 'Missing before you can switch on: Who would you like to ask for reviews?', 'fruity-reviews' ),
+			'needs_imprint'            => __( 'Missing before you can switch on: the legal notice. It appears in every email.', 'fruity-reviews' ),
+			'needs_reply_to'           => __( 'Missing before you can switch on: the reply-to address.', 'fruity-reviews' ),
+			'needs_start_date'         => __( 'Missing before you can switch on: the start date.', 'fruity-reviews' ),
+			'needs_consent_path'       => __( 'Missing before you can switch on: a way for buyers to agree.', 'fruity-reviews' ),
+			'needs_all_responsibility' => __( 'Missing before you can switch on: your confirmation that sending to all buyers is your responsibility.', 'fruity-reviews' ),
 		);
 		return $messages[ $code ] ?? __( 'Not saved', 'fruity-reviews' );
 	}
@@ -160,8 +161,9 @@ final class Admin_Settings {
 				<p><label><input type="radio" name="audience" value="consented" <?php checked( 'consented', $s['audience'] ?? null ); ?>> <strong><?php esc_html_e( 'Only buyers who have consented (recommended)', 'fruity-reviews' ); ?></strong></label><br>
 					<span class="description"><?php esc_html_e( 'The legally safest option. Your checkout then shows a checkbox of its own for review requests, unticked; only buyers who tick it get an invitation.', 'fruity-reviews' ); ?></span></p>
 				<p><label><input type="radio" name="audience" value="all" <?php checked( 'all', $s['audience'] ?? null ); ?>> <strong><?php esc_html_e( 'All buyers', 'fruity-reviews' ); ?></strong></label><br>
-					<span class="description"><?php esc_html_e( 'Brings more reviews, but carries a real risk: A review request by email is advertising. Whether it is allowed without consent is not settled by the courts, and buyers can sue or send a warning letter. The responsibility lies with you as the merchant.', 'fruity-reviews' ); ?></span><br>
-					<span class="description"><?php esc_html_e( 'Your checkout then tells buyers of their right to object. Only orders placed after that get an invitation; older orders do not.', 'fruity-reviews' ); ?></span></p>
+					<span class="description"><?php esc_html_e( 'Every buyer gets an invitation, also when you ask past orders. A review request by email is advertising (BGH, VI ZR 225/17); without consent it is allowed only if the buyer was told of the right to object when giving the email address. Fruity Reviews does not check this.', 'fruity-reviews' ); ?></span></p>
+				<p style="margin-left:1.8em;"><label><input type="checkbox" name="allResponsibility" value="1" <?php checked( ! empty( $s['allResponsibility']['confirmed'] ) ); ?>> <?php esc_html_e( 'I am solely responsible for review requests to all buyers being allowed, for example through a consent or my own notice of the right to object when the email address is collected (UWG § 7 Abs. 3). Deviating from § 9 (1) of the terms of use, the service then also writes to orders without its own notice.', 'fruity-reviews' ); ?></label></p>
+				<p style="margin-left:1.8em;"><label><input type="checkbox" name="objectionNotice" value="1" <?php checked( ! empty( $s['objectionNotice'] ) || ( 'all' === ( $s['audience'] ?? null ) && empty( $s['allResponsibility']['confirmed'] ) ) ); ?>> <?php esc_html_e( 'Show the notice of the right to object from Fruity Reviews in the checkout and below the PayPal buttons (optional, as fine print)', 'fruity-reviews' ); ?></label></p>
 				</fieldset></td></tr>
 		</table>
 
@@ -293,27 +295,30 @@ final class Admin_Settings {
 		$text     = fn( string $key ) => isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
 		$audience = in_array( $text( 'audience' ), array( 'all', 'consented' ), true ) ? $text( 'audience' ) : null;
 		$body     = array(
-			'shopName'        => $text( 'shopName' ),
-			'replyTo'         => $text( 'replyTo' ),
-			'imprint'         => isset( $_POST['imprint'] ) ? sanitize_textarea_field( wp_unslash( $_POST['imprint'] ) ) : '',
-			'privacyUrl'      => $text( 'privacyUrl' ),
-			'accent'          => $text( 'accent' ),
-			'logoUrl'         => isset( $_POST['logoUrl'] ) ? esc_url_raw( wp_unslash( $_POST['logoUrl'] ), array( 'https' ) ) : '',
-			'mailTexts'       => self::mail_texts(),
-			'audience'        => $audience,
-			'waitDays'        => (int) $text( 'waitDays' ),
-			'reminder'        => isset( $_POST['reminder'] ),
-			'reminderDays'    => (int) $text( 'reminderDays' ),
-			'startDate'       => $text( 'startDate' ),
-			'enabled'         => isset( $_POST['enabled'] ),
-			'paused'          => isset( $_POST['paused'] ),
-			'notify'          => isset( $_POST['notify'] ),
-			'notifyAll'       => isset( $_POST['notifyAll'] ),
-			'notifyTo'        => $text( 'notifyTo' ),
-			'address'         => 'sie' === $text( 'address' ) ? 'sie' : 'du',
+			'shopName'          => $text( 'shopName' ),
+			'replyTo'           => $text( 'replyTo' ),
+			'imprint'           => isset( $_POST['imprint'] ) ? sanitize_textarea_field( wp_unslash( $_POST['imprint'] ) ) : '',
+			'privacyUrl'        => $text( 'privacyUrl' ),
+			'accent'            => $text( 'accent' ),
+			'logoUrl'           => isset( $_POST['logoUrl'] ) ? esc_url_raw( wp_unslash( $_POST['logoUrl'] ), array( 'https' ) ) : '',
+			'mailTexts'         => self::mail_texts(),
+			'audience'          => $audience,
+			'waitDays'          => (int) $text( 'waitDays' ),
+			'reminder'          => isset( $_POST['reminder'] ),
+			'reminderDays'      => (int) $text( 'reminderDays' ),
+			'startDate'         => $text( 'startDate' ),
+			'enabled'           => isset( $_POST['enabled'] ),
+			'paused'            => isset( $_POST['paused'] ),
+			'notify'            => isset( $_POST['notify'] ),
+			'notifyAll'         => isset( $_POST['notifyAll'] ),
+			'notifyTo'          => $text( 'notifyTo' ),
+			'address'           => 'sie' === $text( 'address' ) ? 'sie' : 'du',
 			// The plugin's own checkbox in the checkout is the way consents come in (decision W6).
-			'checkoutConsent' => 'consented' === $audience,
-			'user'            => Admin::user(),
+			'checkoutConsent'   => 'consented' === $audience,
+			// The merchant's own word for "all buyers", like the automatic collection of other review services (entscheidungen.md, Nr. 24).
+			'allResponsibility' => 'all' === $audience && isset( $_POST['allResponsibility'] ),
+			'objectionNotice'   => 'all' === $audience && isset( $_POST['objectionNotice'] ),
+			'user'              => Admin::user(),
 		);
 		// phpcs:enable
 		$answer = Service::shop_request( 'PUT', 'settings', $body );

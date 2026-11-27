@@ -192,7 +192,8 @@ final class Admin_Invitations {
 		if ( 'consented' === $audience && ! Consent::given_by_buyer( $order ) ) {
 			return __( 'No invitation: no consent with this order', 'fruity-reviews' );
 		}
-		if ( 'all' === $audience && ! Consent::notice_shown( $order ) ) {
+		// Only a shop without the merchant's declaration for all buyers still needs the notice mark.
+		if ( 'all' === $audience && empty( $settings['allResponsibility']['confirmed'] ) && ! Consent::notice_shown( $order ) ) {
 			return __( 'No invitation: the checkout did not point to the right to object', 'fruity-reviews' );
 		}
 		return '';
