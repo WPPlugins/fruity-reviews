@@ -349,6 +349,8 @@ final class Admin_Settings {
 		// Whether the checkout shows the checkbox follows the choice: fetch it now.
 		Sync::run();
 		if ( 200 === $answer['status'] ) {
+			// The notice on the right to object stands on product pages too (class-consent.php).
+			Cache::purge_all();
 			Admin::back( 'settings', array( 'notice' => 'saved' ) );
 		}
 		if ( 422 === $answer['status'] && ! empty( $answer['body']['errors'] ) ) {
@@ -366,6 +368,7 @@ final class Admin_Settings {
 		update_option( Takeover_Check::OPTION_DONE, 'yes', false );
 		$answer = Service::shop_request( 'PUT', 'settings/display', array( 'takenOver' => $on, 'user' => Admin::user() ) );
 		Sync::run();
+		Cache::purge_all();
 		Admin::back( 'settings', 200 === $answer['status'] ? array( 'notice' => 'saved' ) : array( 'problem' => 'unreachable' ) );
 	}
 
@@ -388,6 +391,8 @@ final class Admin_Settings {
 			update_option( Display::OPTION_STAR_COLOUR, in_array( $colour, array( 'accent', 'custom' ), true ) ? $colour : 'google', false );
 			$custom = isset( $_POST['star_custom'] ) ? sanitize_hex_color( wp_unslash( $_POST['star_custom'] ) ) : '';
 			update_option( Display::OPTION_STAR_CUSTOM, (string) $custom, false );
+			// What visitors see changed; a page cache would keep the old pages.
+			Cache::purge_all();
 		}
 		Admin::back( 'settings', $saved ? array( 'notice' => 'saved' ) : array() );
 	}

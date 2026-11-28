@@ -2,7 +2,7 @@
 /**
  * Plugin Name:          Fruity Reviews: Product Reviews for WooCommerce
  * Description:          Product reviews after shipping, built for German law: one invitation, at most one reminder, review form and approval by the merchant, display at the product. Needs a Fruity Reviews account.
- * Version:              0.3.26
+ * Version:              0.3.27
  * Requires at least:    7.0
  * Requires PHP:         8.1
  * Requires Plugins:     woocommerce
@@ -26,13 +26,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const FRUITY_REVIEWS_VERSION = '0.3.26';
+const FRUITY_REVIEWS_VERSION = '0.3.27';
 const FRUITY_REVIEWS_FILE    = __FILE__;
 
 require_once __DIR__ . '/includes/class-plugin.php';
 require_once __DIR__ . '/includes/class-service.php';
 require_once __DIR__ . '/includes/class-connection.php';
 require_once __DIR__ . '/includes/class-sync.php';
+require_once __DIR__ . '/includes/class-cache.php';
 require_once __DIR__ . '/includes/class-orders.php';
 require_once __DIR__ . '/includes/class-outbox.php';
 require_once __DIR__ . '/includes/class-consent.php';

@@ -75,17 +75,31 @@ final class Sync {
 		}
 	}
 
-	/** One run: product list if changed, then the inbox until it is empty. */
+	/** Set by an inbox round that changed what a product shows. */
+	private static bool $display_changed = false;
+
+	/**
+	 * One run: product list if changed, then the inbox until it is empty.
+	 * If what a product shows changed, the page cache is emptied once at the
+	 * end (class-cache.php): the display is written to the post meta
+	 * directly, which no cache plugin notices, so visitors would see the old
+	 * stars until the cache runs out.
+	 */
 	public static function run(): void {
 		if ( null === Connection::get() ) {
 			return;
 		}
 		self::send_products_if_changed();
 		self::report_again_once();
+		self::$display_changed = false;
 		for ( $round = 0; $round < self::ROUNDS; $round++ ) {
 			if ( ! self::inbox_round() ) {
-				return;
+				break;
 			}
+		}
+		if ( self::$display_changed ) {
+			self::$display_changed = false;
+			Cache::purge_all();
 		}
 	}
 
@@ -206,6 +220,7 @@ final class Sync {
 				} else {
 					update_post_meta( $product_id, self::META_DISPLAY, wp_slash( wp_json_encode( $item['display'] ) ) );
 				}
+				self::$display_changed = true;
 			}
 			// Also a product the shop no longer has: nothing left to show.
 			$taken[] = array( 'platformProductId' => (string) $item['platformProductId'], 'changedAt' => (string) $item['changedAt'] );

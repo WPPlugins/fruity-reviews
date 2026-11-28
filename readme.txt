@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.26
+Stable tag: 0.3.27
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.27 =
+* The page cache is emptied when what visitors see changes: after saving the settings, after switching the takeover of the display, and when new reviews arrive. Supported: Proxy Cache Purge (Varnish, Nginx), WP Rocket, W3 Total Cache, LiteSpeed Cache, WP Super Cache, WP Fastest Cache, Cache Enabler, SiteGround Speed Optimizer. Other caches can use the action fruity_reviews_purge_cache.
 
 = 0.3.26 =
 * The stars are drawn as shapes, exactly as tall as the text next to them. Before, they took the star character of the theme's font, which many fonts draw much smaller than digits.
