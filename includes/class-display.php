@@ -49,6 +49,9 @@ final class Display {
 	/** The colour for "custom", as #rrggbb. */
 	public const OPTION_STAR_CUSTOM = 'fruity_reviews_star_custom';
 
+	/** How the number of reviews stands at the title: "brackets" (default), "plain" or "none". */
+	public const OPTION_STAR_COUNT = 'fruity_reviews_star_count';
+
 	/** The yellow of Google's stars, the default (Manuel, 2026-11-28). */
 	public const GOOGLE_YELLOW = '#fbbc04';
 
@@ -196,7 +199,9 @@ final class Display {
 	 * reviews, nothing else. The whole is a link to the list, where the
 	 * notice how reviews are checked stands (§ 5b Abs. 3 UWG,
 	 * docs/recht/wordpress/entscheidungen.md, question 21: a clear link at the
-	 * stars). The number is underlined so the link can be seen. Until 0.3.23
+	 * stars). The number is underlined so the link can be seen; the merchant
+	 * chooses "(2 reviews)", "2 reviews" or no number (count_shape()), and
+	 * without a number the average carries the underline. Until 0.3.23
 	 * an opening "How reviews are checked" stood here as well; it crowded the
 	 * title (CHANGELOG 2026-11-28). The script opens the theme's tab with the
 	 * list before jumping (assets/fruity-reviews.js). Nothing without reviews
@@ -215,9 +220,20 @@ final class Display {
 		$label = sprintf( __( '%s out of 5 stars', 'fruity-reviews' ), $average );
 		/* translators: %s: number of reviews */
 		$reviews = sprintf( _n( '%s review', '%s reviews', $count, 'fruity-reviews' ), number_format_i18n( $count ) );
-		return '<div class="fruity-reviews fruity-reviews--summary"' . self::colour() . '><a class="fruity-reviews__jump" href="#fruity-reviews">'
+		$shape   = self::count_shape();
+		$html    = '<div class="fruity-reviews fruity-reviews--summary"' . self::colour() . '><a class="fruity-reviews__jump" href="#fruity-reviews">'
 			. self::stars( (float) $summary['average'], $label )
-			. ' <span aria-hidden="true">' . esc_html( $average ) . '</span> <span class="fruity-reviews__count">(' . esc_html( $reviews ) . ')</span></a></div>';
+			. ' <span aria-hidden="true"' . ( 'none' === $shape ? ' class="fruity-reviews__count"' : '' ) . '>' . esc_html( $average ) . '</span>';
+		if ( 'none' !== $shape ) {
+			$html .= ' <span class="fruity-reviews__count">' . esc_html( 'brackets' === $shape ? '(' . $reviews . ')' : $reviews ) . '</span>';
+		}
+		return $html . '</a></div>';
+	}
+
+	/** "brackets", "plain" or "none", as the merchant chose it under Settings. */
+	public static function count_shape(): string {
+		$shape = (string) get_option( self::OPTION_STAR_COUNT, 'brackets' );
+		return in_array( $shape, array( 'plain', 'none' ), true ) ? $shape : 'brackets';
 	}
 
 	/**

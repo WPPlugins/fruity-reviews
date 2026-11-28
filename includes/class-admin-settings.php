@@ -239,6 +239,12 @@ final class Admin_Settings {
 						<label><input type="radio" name="star_position" value="below" <?php checked( ! Placement::above_title() ); ?>> <?php esc_html_e( 'below the title', 'fruity-reviews' ); ?></label>
 						<label><input type="radio" name="star_position" value="above" <?php checked( Placement::above_title() ); ?>> <?php esc_html_e( 'above the title', 'fruity-reviews' ); ?></label>
 					</fieldset>
+					<fieldset><legend><?php esc_html_e( 'Number of reviews next to the stars', 'fruity-reviews' ); ?></legend>
+						<?php $shape = Display::count_shape(); ?>
+						<label><input type="radio" name="star_count" value="brackets" <?php checked( 'brackets', $shape ); ?>> <?php esc_html_e( 'in brackets: 4.5 (2 reviews)', 'fruity-reviews' ); ?></label>
+						<label><input type="radio" name="star_count" value="plain" <?php checked( 'plain', $shape ); ?>> <?php esc_html_e( 'without brackets: 4.5 2 reviews', 'fruity-reviews' ); ?></label>
+						<label><input type="radio" name="star_count" value="none" <?php checked( 'none', $shape ); ?>> <?php esc_html_e( 'no number: 4.5', 'fruity-reviews' ); ?></label>
+					</fieldset>
 					<p class="description"><?php esc_html_e( 'Once the display is taken over, the stars also show in product lists (shop, categories, search).', 'fruity-reviews' ); ?></p>
 				</td>
 			</tr>
@@ -374,6 +380,8 @@ final class Admin_Settings {
 			update_option( Placement::OPTION_AUTO, isset( $_POST['auto_display'] ) ? 'yes' : 'no', false );
 			update_option( Placement::OPTION_STRUCTURED_DATA, isset( $_POST['structured_data'] ) ? 'yes' : 'no', false );
 			update_option( Placement::OPTION_STAR_POSITION, isset( $_POST['star_position'] ) && 'above' === $_POST['star_position'] ? 'above' : 'below', false );
+			$shape = isset( $_POST['star_count'] ) ? sanitize_key( wp_unslash( $_POST['star_count'] ) ) : 'brackets';
+			update_option( Display::OPTION_STAR_COUNT, in_array( $shape, array( 'plain', 'none' ), true ) ? $shape : 'brackets', false );
 			update_option( Display::OPTION_CREDIT, isset( $_POST['show_credit'] ) ? 'yes' : 'no', false );
 			update_option( Preview::OPTION, isset( $_POST['preview'] ) ? 'yes' : 'no', false );
 			$colour = isset( $_POST['star_colour'] ) ? sanitize_key( wp_unslash( $_POST['star_colour'] ) ) : 'google';
