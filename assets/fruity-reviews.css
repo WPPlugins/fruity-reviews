@@ -4,7 +4,9 @@
    come from the theme. This file only draws what a theme cannot know about:
    the stars, the bars of the distribution, and the line between two
    reviews. The one colour of its own is the star colour; a theme can set it
-   with --fruity-reviews-star. */
+   with --fruity-reviews-star. Inside a review the distances are set here as
+   well, and buttons are stripped back to links: theme styles for <p> and
+   <button> broke that layout (2026-11-28). */
 .fruity-reviews { --fruity-reviews-star: #fbbc04; }
 
 .fruity-reviews__stars {
@@ -23,7 +25,9 @@
   background-clip: text;
 }
 
-.fruity-reviews__jump { color: inherit; text-decoration: none; }
+.fruity-reviews .fruity-reviews__jump { color: inherit; text-decoration: none; }
+/* The number is underlined: the stars are a link to the list and its notice how reviews are checked (§ 5b Abs. 3 UWG). */
+.fruity-reviews .fruity-reviews__count { text-decoration: underline; text-underline-offset: 0.2em; }
 
 .fruity-reviews__head { display: flex; flex-wrap: wrap; align-items: start; gap: 1em 3em; }
 /* The authenticity notice is part of the summary, under the figures: its
@@ -47,22 +51,43 @@
 .fruity-reviews__bar { height: 0.4em; background: color-mix(in srgb, currentColor 12%, transparent); }
 .fruity-reviews__bar span { display: block; height: 100%; background: var(--fruity-reviews-star); }
 
+/* One review: the line with stars, name, date and marks; the text; the line
+   to report. Their distances are set here, because themes give <p> large
+   bottom margins (Flatsome 1.3em) and turn every <button> into a big
+   button with margins (seen at elastomer24, 2026-11-28). The selectors start
+   with .fruity-reviews so they outweigh a theme's `p` or `button`. */
 .fruity-reviews__review { padding-block: 1em; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.fruity-reviews .fruity-reviews__review > * { margin: 0 0 0.5em; }
+.fruity-reviews .fruity-reviews__review > :last-child { margin-bottom: 0; }
+.fruity-reviews .fruity-reviews__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15em 0.5em; }
 .fruity-reviews__date, .fruity-reviews__badges { font-size: 0.85em; opacity: 0.7; }
+.fruity-reviews__date + .fruity-reviews__badges::before { content: "· "; }
 .fruity-reviews__badges span + span::before { content: " · "; }
 .fruity-reviews__reply { margin-inline-start: 1.5em; }
+.fruity-reviews .fruity-reviews__reply > p { margin: 0 0 0.25em; }
 .fruity-reviews__more > summary { cursor: pointer; }
 
-/* "Melden" and "Mehr anzeigen": buttons that look like the theme's links, the form in the theme's own controls. */
-.fruity-reviews__report, .fruity-reviews__load { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
-.fruity-reviews__report { font-size: 0.85em; opacity: 0.7; }
-/* The report under the DSA (Art. 16), on the service's page. */
-.fruity-reviews__legal { font-size: 0.85em; opacity: 0.7; color: inherit; }
+/* "Melden" and the report under the DSA (Art. 16, on the service's page):
+   one quiet line, both looking the same, smaller than the review. */
+.fruity-reviews .fruity-reviews__actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25em 1.25em; font-size: 0.85em; line-height: 1.5; opacity: 0.7; }
+/* "Melden" and "Mehr anzeigen" are buttons that must look like plain links.
+   Everything a theme puts on a button is taken back, with !important
+   because some themes set button styles that way. */
+.fruity-reviews .fruity-reviews__report, .fruity-reviews .fruity-reviews__load, .fruity-reviews .fruity-reviews__legal {
+  -webkit-appearance: none; appearance: none;
+  display: inline; float: none; position: static;
+  width: auto !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; max-width: none;
+  margin: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important; outline-offset: 2px;
+  background: none !important; box-shadow: none !important; text-shadow: none !important;
+  font: inherit !important; line-height: inherit !important; letter-spacing: inherit !important; text-transform: none !important;
+  color: inherit !important; opacity: 1;
+  text-decoration: underline !important; text-underline-offset: 0.2em;
+  cursor: pointer; vertical-align: baseline; transition: none;
+}
+.fruity-reviews .fruity-reviews__report:hover, .fruity-reviews .fruity-reviews__load:hover, .fruity-reviews .fruity-reviews__legal:hover { text-decoration-thickness: 2px; }
+.fruity-reviews .fruity-reviews__report[hidden], .fruity-reviews .fruity-reviews__load[hidden] { display: none !important; }
 .fruity-reviews__report-form label, .fruity-reviews__report-form textarea { display: block; width: 100%; max-width: 30em; }
-
-.fruity-reviews__check { display: inline-block; font-size: 0.85em; margin-left: 0.5em; vertical-align: middle; }
-.fruity-reviews__check summary { cursor: pointer; }
-.fruity-reviews__check p { margin: 0.25em 0 0; max-width: 40em; }
 .fruity-reviews__list-note { display: block; font-size: 0.8em; }
 .fruity-reviews--loop { margin: 0.25em 0; font-size: 0.9em; }
 /* In Gratis (docs/tarifmodell.md § 6.1): font and colour of the theme, only some room above. */

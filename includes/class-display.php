@@ -132,26 +132,6 @@ final class Display {
 	}
 
 	/**
-	 * How the reviews are checked, directly at the stars (§ 5b Abs. 3 UWG,
-	 * docs/recht/wordpress/entscheidungen.md, question 21). Opens in place,
-	 * without a script, wherever the stars stand.
-	 *
-	 * @param array $summary What the service says about this product's reviews.
-	 */
-	private static function check_note( array $summary ): string {
-		$text = __( 'Only customers who were invited by email after an order in this shop can leave a review. The link is tied to the order.', 'fruity-reviews' );
-		foreach ( (array) ( $summary['imported_from'] ?? array() ) as $source ) {
-			/* translators: %s: name of an earlier review system */
-			$text .= ' ' . sprintf( __( 'Reviews marked “Taken over from %s” come from an earlier review system and were not checked by this system.', 'fruity-reviews' ), (string) $source );
-		}
-		foreach ( (array) ( $summary['other_shops'] ?? array() ) as $other ) {
-			/* translators: 1: address of another shop of the merchant, 2: the same address */
-			$text .= ' ' . sprintf( __( 'Reviews marked “Published on %1$s” were first given on %2$s, another shop of the same merchant, for the same product. They do not count into the average or the number of reviews.', 'fruity-reviews' ), (string) $other, (string) $other );
-		}
-		return ' <details class="fruity-reviews__check"><summary>' . esc_html__( 'How reviews are checked', 'fruity-reviews' ) . '</summary><p>' . esc_html( $text ) . '</p></details>';
-	}
-
-	/**
 	 * The colour of stars and bars, as the merchant chose it: Google's yellow
 	 * unless chosen otherwise, the shop's accent colour (the one of the mail
 	 * and the review form), or an own colour. Until 0.3.22 it was always the
@@ -211,7 +191,17 @@ final class Display {
 			. '</ul></details></aside>';
 	}
 
-	/** Stars next to the product title. A click jumps to the list. Nothing without reviews given in this shop. */
+	/**
+	 * Stars next to the product title: stars, average and the number of
+	 * reviews, nothing else. The whole is a link to the list, where the
+	 * notice how reviews are checked stands (§ 5b Abs. 3 UWG,
+	 * docs/recht/wordpress/entscheidungen.md, question 21: a clear link at the
+	 * stars). The number is underlined so the link can be seen. Until 0.3.23
+	 * an opening "How reviews are checked" stood here as well; it crowded the
+	 * title (CHANGELOG 2026-11-28). The script opens the theme's tab with the
+	 * list before jumping (assets/fruity-reviews.js). Nothing without reviews
+	 * given in this shop.
+	 */
 	public static function render_stars( int $product_id ): string {
 		$data = self::shown( $product_id );
 		if ( null === $data || empty( $data['summary']['count'] ) ) {
@@ -227,8 +217,7 @@ final class Display {
 		$reviews = sprintf( _n( '%s review', '%s reviews', $count, 'fruity-reviews' ), number_format_i18n( $count ) );
 		return '<div class="fruity-reviews fruity-reviews--summary"' . self::colour() . '><a class="fruity-reviews__jump" href="#fruity-reviews">'
 			. self::stars( (float) $summary['average'], $label )
-			. ' <span aria-hidden="true">' . esc_html( $average ) . '</span> <span>(' . esc_html( $reviews ) . ')</span></a>'
-			. self::check_note( $summary ) . '</div>';
+			. ' <span aria-hidden="true">' . esc_html( $average ) . '</span> <span class="fruity-reviews__count">(' . esc_html( $reviews ) . ')</span></a></div>';
 	}
 
 	/**
@@ -414,33 +403,39 @@ final class Display {
 		$date   = strtotime( (string) ( $review['date'] ?? '' ) );
 		/* translators: %s: star rating, e.g. 4 */
 		$label = sprintf( __( '%s out of 5 stars', 'fruity-reviews' ), number_format_i18n( $rating ) );
-		$html  = '<li class="fruity-reviews__review" data-review="' . esc_attr( (string) (int) ( $review['id'] ?? 0 ) ) . '"><p>'
+		// Three parts at fixed distances, whatever the theme does with <p> and
+		// <button>: the line with stars, name, date and marks; the text; the
+		// line to report. The script builds the same (assets/fruity-reviews.js).
+		$html  = '<li class="fruity-reviews__review" data-review="' . esc_attr( (string) (int) ( $review['id'] ?? 0 ) ) . '"><p class="fruity-reviews__meta">'
 			. self::stars( (float) $rating, $label )
 			. ' <strong>' . esc_html( (string) ( $review['name'] ?? '' ) ) . '</strong>';
 		if ( false !== $date ) {
 			/* translators: date format of a review, PHP date(); German: "j. F Y" */
 			$html .= ' <time class="fruity-reviews__date" datetime="' . esc_attr( gmdate( 'Y-m-d', $date ) ) . '">' . esc_html( wp_date( __( 'j F Y', 'fruity-reviews' ), $date, new \DateTimeZone( 'UTC' ) ) ) . '</time>';
 		}
-		// A review without text has no text line: stars, name and date say it all.
-		$text  = trim( (string) ( $review['text'] ?? '' ) );
-		$html .= '</p>' . ( '' !== $text ? '<p>' . nl2br( esc_html( $text ) ) . '</p>' : '' ) . '<p class="fruity-reviews__badges">';
+		$badges = '';
 		if ( ! empty( $review['origin_shop'] ) ) {
 			// Taken over from another shop of the merchant: never a bare "Geprüfter Kauf".
 			/* translators: %s: address of another shop of the merchant */
-			$html .= '<span>' . esc_html( sprintf( __( 'Published on %s', 'fruity-reviews' ), (string) $review['origin_shop'] ) ) . '</span>';
+			$badges .= '<span>' . esc_html( sprintf( __( 'Published on %s', 'fruity-reviews' ), (string) $review['origin_shop'] ) ) . '</span>';
 			if ( 'verified_purchase' === ( $review['badge'] ?? '' ) ) {
-				$html .= '<span>' . esc_html__( 'Purchase verified there', 'fruity-reviews' ) . '</span>';
+				$badges .= '<span>' . esc_html__( 'Purchase verified there', 'fruity-reviews' ) . '</span>';
 			}
 		} elseif ( 'verified_purchase' === ( $review['badge'] ?? '' ) ) {
-			$html .= '<span>' . esc_html__( 'Verified purchase', 'fruity-reviews' ) . '</span>';
+			$badges .= '<span>' . esc_html__( 'Verified purchase', 'fruity-reviews' ) . '</span>';
 		} elseif ( ! empty( $review['source'] ) ) {
 			/* translators: %s: name of an earlier review system */
-			$html .= '<span>' . esc_html( sprintf( __( 'Taken over from %s', 'fruity-reviews' ), (string) $review['source'] ) ) . '</span>';
+			$badges .= '<span>' . esc_html( sprintf( __( 'Taken over from %s', 'fruity-reviews' ), (string) $review['source'] ) ) . '</span>';
 		}
 		if ( ! empty( $review['incentivized'] ) ) {
-			$html .= '<span>' . esc_html__( 'Review with compensation', 'fruity-reviews' ) . '</span>';
+			$badges .= '<span>' . esc_html__( 'Review with compensation', 'fruity-reviews' ) . '</span>';
 		}
-		$html .= '</p>';
+		if ( '' !== $badges ) {
+			$html .= ' <span class="fruity-reviews__badges">' . $badges . '</span>';
+		}
+		// A review without text has no text line: stars, name and date say it all.
+		$text  = trim( (string) ( $review['text'] ?? '' ) );
+		$html .= '</p>' . ( '' !== $text ? '<p class="fruity-reviews__text">' . nl2br( esc_html( $text ) ) . '</p>' : '' );
 		if ( ! empty( $review['reply'] ) ) {
 			$reply_shop = ! empty( $review['origin_shop'] ) ? (string) $review['origin_shop'] : $shop;
 			/* translators: %s: shop name */
@@ -451,13 +446,13 @@ final class Display {
 			return $html . '</li>';
 		}
 		// Shown by the script; without it there is nothing to send a report with.
-		$html .= '<button type="button" class="fruity-reviews__report" hidden>' . esc_html__( 'Report', 'fruity-reviews' ) . '</button>';
+		$html .= '<p class="fruity-reviews__actions"><button type="button" class="fruity-reviews__report" hidden>' . esc_html__( 'Report', 'fruity-reviews' ) . '</button>';
 		// The report under the DSA goes to the service, on its own page (dienst/src/dsa/seiten.ts). Without script too.
 		$legal = self::legal_url( (int) ( $review['id'] ?? 0 ) );
 		if ( '' !== $legal ) {
 			$html .= ' <a class="fruity-reviews__legal" href="' . esc_url( $legal ) . '" rel="nofollow">' . esc_html__( 'Report a legal violation', 'fruity-reviews' ) . '</a>';
 		}
-		$html .= '</li>';
+		$html .= '</p></li>';
 		return $html;
 	}
 

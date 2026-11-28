@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.23
+Stable tag: 0.3.24
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,11 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.24 =
+* The stars at the product title show only stars, average and number of reviews. How reviews are checked stays visible at the review list.
+* Clearer layout of each review: one line with stars, name, date and marks, then the text, then one quiet line to report. Holds against theme styles for paragraphs and buttons.
+* Fixed: a click on the stars at the title now opens the theme's reviews tab and lands below a sticky header. Before, it could end up in the footer.
 
 = 0.3.23 =
 * New setting "Colour of the stars": yellow as at Google (default), the accent colour of your emails, or an own colour. Until now the stars always took the accent colour.
