@@ -4,7 +4,7 @@ Tags: reviews, product reviews, woocommerce, review request, germany
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.25
+Stable tag: 0.3.26
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ Each review has a link "Report". It opens a page of the service where anyone can
 6. Settings: sender name, reply-to address, legal notice and who is asked for a review.
 
 == Changelog ==
+
+= 0.3.26 =
+* The stars are drawn as shapes, exactly as tall as the text next to them. Before, they took the star character of the theme's font, which many fonts draw much smaller than digits.
 
 = 0.3.25 =
 * New setting for the number of reviews next to the stars at the title: in brackets (default), without brackets, or no number.

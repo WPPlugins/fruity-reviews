@@ -24,6 +24,22 @@
   -webkit-background-clip: text;
   background-clip: text;
 }
+/* Where masks work (every current browser), the stars are a shape, not the
+   ★ of the theme's font: each star exactly 1em, as tall as the text next to
+   it. In many fonts ★ is drawn much smaller than the digits (Lato at
+   elastomer24, 2026-11-28). The text stays for copying; it is not shown. */
+@supports (mask-size: 1em) or (-webkit-mask-size: 1em) {
+  .fruity-reviews__stars {
+    width: 5em;
+    height: 1em;
+    overflow: hidden;
+    vertical-align: -0.15em;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.6l3.1 6.7 7.3.8-5.4 5 1.5 7.2L12 17.6l-6.5 3.7L7 14.1 1.6 9.1l7.3-.8z'/%3E%3C/svg%3E") 0 0 / 1em 1em repeat-x;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.6l3.1 6.7 7.3.8-5.4 5 1.5 7.2L12 17.6l-6.5 3.7L7 14.1 1.6 9.1l7.3-.8z'/%3E%3C/svg%3E") 0 0 / 1em 1em repeat-x;
+  }
+}
 
 .fruity-reviews .fruity-reviews__jump { color: inherit; text-decoration: none; }
 /* The number is underlined: the stars are a link to the list and its notice how reviews are checked (§ 5b Abs. 3 UWG). */
