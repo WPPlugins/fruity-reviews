@@ -7,7 +7,9 @@
  *
  * WordPress has no common way to empty a page cache, so the known cache
  * plugins are asked one by one, each through its own public interface,
- * read in its source on 2026-11-28. Only the page cache of this site, where
+ * read in its source on 2026-11-28. Hosts that bring their own cache plugin
+ * are listed too (Raidboxes); 0.3.27 missed it, the plugin skipped the call
+ * without a sign, and elastomer24 kept its old pages. Only the page cache of this site, where
  * a plugin allows that; nothing else it keeps. Until 0.3.26 nothing was
  * emptied, and at elastomer24 (Proxy Cache Purge with Varnish) a changed
  * setting stayed invisible to visitors (CHANGELOG 2026-11-28).
@@ -47,6 +49,13 @@ final class Cache {
 		if ( class_exists( 'VarnishPurger' ) && method_exists( 'VarnishPurger', 'purge_url' ) && method_exists( 'VarnishPurger', 'the_home_url' ) ) {
 			\VarnishPurger::purge_url( \VarnishPurger::the_home_url() . '/?vhp-regex' );
 			self::$asked[] = 'Proxy Cache Purge';
+		}
+		// Raidboxes: its own fork of Proxy Cache Purge 5.2.0 in its must-use plugins,
+		// loaded when the box uses its Varnish (RB_CACHE). Same static calls, other
+		// class name; read on the box of elastomer24, 2026-11-28.
+		if ( class_exists( 'RBCachePlugin' ) && method_exists( 'RBCachePlugin', 'purge_url' ) && method_exists( 'RBCachePlugin', 'the_home_url' ) ) {
+			\RBCachePlugin::purge_url( \RBCachePlugin::the_home_url() . '/?vhp-regex' );
+			self::$asked[] = 'Raidboxes';
 		}
 		// WP Rocket: the page cache of the domain.
 		if ( function_exists( 'rocket_clean_domain' ) ) {
