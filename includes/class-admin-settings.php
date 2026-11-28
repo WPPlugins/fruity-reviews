@@ -257,6 +257,17 @@ final class Admin_Settings {
 				</td>
 			</tr>
 			<tr>
+				<th scope="row"><?php esc_html_e( 'Colour of the stars', 'fruity-reviews' ); ?></th>
+				<td><fieldset>
+					<?php $colour = (string) get_option( Display::OPTION_STAR_COLOUR, 'google' ); ?>
+					<label><input type="radio" name="star_colour" value="google" <?php checked( ! in_array( $colour, array( 'accent', 'custom' ), true ) ); ?>> <?php esc_html_e( 'Yellow as at Google', 'fruity-reviews' ); ?> <span aria-hidden="true" style="color:<?php echo esc_attr( Display::GOOGLE_YELLOW ); ?>">★★★★★</span></label><br>
+					<label><input type="radio" name="star_colour" value="accent" <?php checked( 'accent', $colour ); ?>> <?php esc_html_e( 'The accent colour of your emails', 'fruity-reviews' ); ?></label><br>
+					<label><input type="radio" name="star_colour" value="custom" <?php checked( 'custom', $colour ); ?>> <?php esc_html_e( 'Own colour', 'fruity-reviews' ); ?></label>
+					<input type="color" name="star_custom" value="<?php echo esc_attr( (string) ( sanitize_hex_color( (string) get_option( Display::OPTION_STAR_CUSTOM, '' ) ) ?: Display::GOOGLE_YELLOW ) ); ?>" aria-label="<?php esc_attr_e( 'Own colour', 'fruity-reviews' ); ?>">
+				</fieldset>
+				<p class="description"><?php esc_html_e( 'For the stars and the bars of the distribution in your shop, at the title, in lists and at the reviews.', 'fruity-reviews' ); ?></p></td>
+			</tr>
+			<tr>
 				<th scope="row"><?php esc_html_e( 'Credit', 'fruity-reviews' ); ?></th>
 				<td>
 					<label><input type="checkbox" name="show_credit" value="yes" <?php checked( 'yes' === get_option( Display::OPTION_CREDIT ) ); ?>> <?php esc_html_e( 'Show the line "Reviews collected with Fruity Reviews" under the review list', 'fruity-reviews' ); ?></label>
@@ -365,6 +376,10 @@ final class Admin_Settings {
 			update_option( Placement::OPTION_STAR_POSITION, isset( $_POST['star_position'] ) && 'above' === $_POST['star_position'] ? 'above' : 'below', false );
 			update_option( Display::OPTION_CREDIT, isset( $_POST['show_credit'] ) ? 'yes' : 'no', false );
 			update_option( Preview::OPTION, isset( $_POST['preview'] ) ? 'yes' : 'no', false );
+			$colour = isset( $_POST['star_colour'] ) ? sanitize_key( wp_unslash( $_POST['star_colour'] ) ) : 'google';
+			update_option( Display::OPTION_STAR_COLOUR, in_array( $colour, array( 'accent', 'custom' ), true ) ? $colour : 'google', false );
+			$custom = isset( $_POST['star_custom'] ) ? sanitize_hex_color( wp_unslash( $_POST['star_custom'] ) ) : '';
+			update_option( Display::OPTION_STAR_CUSTOM, (string) $custom, false );
 		}
 		Admin::back( 'settings', $saved ? array( 'notice' => 'saved' ) : array() );
 	}

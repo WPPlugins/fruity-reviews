@@ -43,6 +43,15 @@ final class Display {
 	/** The merchant's accent colour from the service (class-sync.php), for stars and bars. Empty: the stylesheet's own. */
 	public const OPTION_ACCENT = 'fruity_reviews_accent';
 
+	/** "google" (default), "accent" or "custom": the colour of the stars and bars in the shop. */
+	public const OPTION_STAR_COLOUR = 'fruity_reviews_star_colour';
+
+	/** The colour for "custom", as #rrggbb. */
+	public const OPTION_STAR_CUSTOM = 'fruity_reviews_star_custom';
+
+	/** The yellow of Google's stars, the default (Manuel, 2026-11-28). */
+	public const GOOGLE_YELLOW = '#fbbc04';
+
 	/** Where the line under the list leads. */
 	private const CREDIT_URL = 'https://fruity-reviews.de';
 
@@ -143,13 +152,27 @@ final class Display {
 	}
 
 	/**
-	 * The merchant's accent colour as the star colour, the same the mail and
-	 * the review form use; nothing if none is set. A theme can still override
-	 * --fruity-reviews-star.
+	 * The colour of stars and bars, as the merchant chose it: Google's yellow
+	 * unless chosen otherwise, the shop's accent colour (the one of the mail
+	 * and the review form), or an own colour. Until 0.3.22 it was always the
+	 * accent colour, which made the stars blue in a shop with a blue accent.
+	 * A theme can still override --fruity-reviews-star.
 	 */
+	public static function star_colour(): string {
+		$choice = (string) get_option( self::OPTION_STAR_COLOUR, 'google' );
+		if ( 'accent' === $choice ) {
+			$accent = sanitize_hex_color( (string) get_option( self::OPTION_ACCENT, '' ) );
+			return $accent ? $accent : self::GOOGLE_YELLOW;
+		}
+		if ( 'custom' === $choice ) {
+			$custom = sanitize_hex_color( (string) get_option( self::OPTION_STAR_CUSTOM, '' ) );
+			return $custom ? $custom : self::GOOGLE_YELLOW;
+		}
+		return self::GOOGLE_YELLOW;
+	}
+
 	private static function colour(): string {
-		$accent = sanitize_hex_color( (string) get_option( self::OPTION_ACCENT, '' ) );
-		return $accent ? ' style="--fruity-reviews-star: ' . esc_attr( $accent ) . ';"' : '';
+		return ' style="--fruity-reviews-star: ' . esc_attr( self::star_colour() ) . ';"';
 	}
 
 	/**

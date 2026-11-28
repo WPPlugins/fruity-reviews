@@ -5,7 +5,7 @@
    the stars, the bars of the distribution, and the line between two
    reviews. The one colour of its own is the star colour; a theme can set it
    with --fruity-reviews-star. */
-.fruity-reviews { --fruity-reviews-star: #b7791f; }
+.fruity-reviews { --fruity-reviews-star: #fbbc04; }
 
 .fruity-reviews__stars {
   display: inline-block;
